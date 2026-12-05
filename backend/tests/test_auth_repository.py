@@ -16,6 +16,7 @@ class Collection:
         self.delete_one = AsyncMock()
         self.find_one_and_update = AsyncMock()
         self.find_one_and_delete = AsyncMock()
+        self.delete_many = AsyncMock()
 
 
 class Database:
@@ -23,6 +24,7 @@ class Database:
         self.users = Collection()
         self.sessions = Collection()
         self.one_time_tokens = Collection()
+        self.auth_rate_limits = Collection()
 
 
 @pytest.mark.asyncio
@@ -65,4 +67,16 @@ def test_public_user_redacts_password_and_auth_token_fields():
     })
     assert result["id"] == "u1"
     assert "password_hash" not in result and "refresh_token_hash" not in result
+
+
+@pytest.mark.asyncio
+async def test_auth_rate_limit_uses_hashed_identity_in_a_timed_bucket():
+    database = Database()
+    repository = MongoAuthRepository(database)
+    database.auth_rate_limits.find_one_and_update.return_value = {"count": 3}
+    assert await repository.check_rate_limit("login", "email@example.com", 5, 60)
+    query, update = database.auth_rate_limits.find_one_and_update.await_args.args
+    assert "email@example.com" not in query["_id"]
+    assert query["_id"].startswith("login:")
+    assert update["$inc"] == {"count": 1}
 

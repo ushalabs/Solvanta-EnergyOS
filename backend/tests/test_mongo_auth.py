@@ -15,6 +15,7 @@ class FakeDatabase:
         self.users = FakeCollection()
         self.sessions = FakeCollection()
         self.one_time_tokens = FakeCollection()
+        self.auth_rate_limits = FakeCollection()
 
 
 class FakeClient:

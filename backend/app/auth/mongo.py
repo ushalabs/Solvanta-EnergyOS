@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from pymongo import ASCENDING, AsyncMongoClient
+from pymongo.uri_parser import parse_uri
 from pymongo.errors import PyMongoError
 
 from ..core.config import settings
@@ -20,8 +21,12 @@ class MongoAuthStore:
     async def connect(self) -> None:
         if self.client is not None:
             return
-        if settings.BACKEND_ENV == "test" and not settings.MONGODB_DATABASE.endswith(("_test", "_test_db")):
-            raise RuntimeError("Refusing to connect authentication tests to a non-test MongoDB database")
+        if settings.BACKEND_ENV == "test":
+            parsed = parse_uri(settings.MONGODB_URL)
+            hosts = {host for host, _port in parsed["nodelist"]}
+            if (not settings.MONGODB_DATABASE.endswith(("_test", "_test_db")) or
+                    not hosts or not hosts.issubset({"localhost", "127.0.0.1", "::1"})):
+                raise RuntimeError("Refusing to connect authentication tests to a non-test MongoDB database")
         client = AsyncMongoClient(
             settings.MONGODB_URL,
             minPoolSize=settings.MONGODB_MIN_POOL_SIZE,
@@ -38,6 +43,7 @@ class MongoAuthStore:
             await database.sessions.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_sessions")
             await database.one_time_tokens.create_index([("token_hash", ASCENDING)], unique=True, name="uq_one_time_token_hash")
             await database.one_time_tokens.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_one_time_tokens")
+            await database.auth_rate_limits.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_auth_rate_limits")
         except (PyMongoError, Exception):
             await client.close()
             raise

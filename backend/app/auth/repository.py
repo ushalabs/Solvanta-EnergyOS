@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -27,6 +28,10 @@ class MongoAuthRepository:
     @property
     def one_time_tokens(self):
         return self.database.one_time_tokens
+
+    @property
+    def auth_rate_limits(self):
+        return self.database.auth_rate_limits
 
     async def find_user_by_email(self, email: str) -> dict[str, Any] | None:
         return await self.users.find_one({"email_normalized": email.strip().casefold()})
@@ -106,6 +111,21 @@ class MongoAuthRepository:
             "token_hash": hash_token(raw_token),
             "expires_at": {"$gt": datetime.now(timezone.utc)},
         })
+
+    async def invalidate_one_time_tokens(self, user_id: str, purpose: str) -> None:
+        await self.one_time_tokens.delete_many({"user_id": user_id, "purpose": purpose})
+
+    async def check_rate_limit(self, purpose: str, identity: str, limit: int, window_seconds: int) -> bool:
+        now = datetime.now(timezone.utc)
+        bucket = math.floor(now.timestamp() / window_seconds)
+        key = f"{purpose}:{hash_token(identity)}:{bucket}"
+        record = await self.auth_rate_limits.find_one_and_update(
+            {"_id": key},
+            {"$inc": {"count": 1}, "$setOnInsert": {"expires_at": now + timedelta(seconds=window_seconds * 2)}},
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return record["count"] <= limit
 
 
 def public_user(document: dict[str, Any]) -> dict[str, Any]:
