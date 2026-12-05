@@ -1,6 +1,6 @@
 import os
 from typing import List
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEV_SECRET = "solvanta-local-dev-insecure-secret-key-change-in-production-32chars"
@@ -21,8 +21,26 @@ class Settings(BaseSettings):
 
     # Security & Auth
     SECRET_KEY: str = INSECURE_DEV_SECRET
+    JWT_SECRET_KEY: str = INSECURE_DEV_SECRET
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=1, le=1440)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30, ge=1, le=365)
+
+    # Authentication identities and sessions are authoritative in MongoDB.
+    MONGODB_URL: str = "mongodb://solvanta_mongo:solvanta_mongo_dev_password@localhost:27017/?authSource=admin"
+    MONGODB_DATABASE: str = "solvanta_auth"
+    MONGODB_MIN_POOL_SIZE: int = Field(default=1, ge=0)
+    MONGODB_MAX_POOL_SIZE: int = Field(default=20, ge=1)
+    GOOGLE_OAUTH_CLIENT_ID: str = ""
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: SecretStr | None = None
+    SMTP_FROM_EMAIL: str = "noreply@solvanta.local"
+    SMTP_USE_TLS: bool = False
+    EMAIL_VERIFICATION_EXPIRE_HOURS: int = Field(default=24, ge=1, le=168)
+    PASSWORD_RESET_EXPIRE_MINUTES: int = Field(default=30, ge=5, le=120)
+    AUTH_DEEP_LINK_SCHEME: str = "solvanta"
 
     # Database
     POSTGRES_USER: str = "solvanta_user"
@@ -50,6 +68,16 @@ class Settings(BaseSettings):
                 raise ValueError("Insecure default SECRET_KEY is strictly forbidden in production environment.")
             if len(self.SECRET_KEY) < 32:
                 raise ValueError("Production SECRET_KEY must be at least 32 characters long.")
+            if self.JWT_SECRET_KEY == INSECURE_DEV_SECRET or "insecure" in self.JWT_SECRET_KEY.lower():
+                raise ValueError("Insecure default JWT_SECRET_KEY is strictly forbidden in production environment.")
+            if len(self.JWT_SECRET_KEY) < 32:
+                raise ValueError("Production JWT_SECRET_KEY must be at least 32 characters long.")
+            if self.ACCESS_TOKEN_EXPIRE_MINUTES > 30:
+                raise ValueError("Production access tokens must expire within 30 minutes.")
+            if not self.MONGODB_URL or "localhost" in self.MONGODB_URL or "dev_password" in self.MONGODB_URL:
+                raise ValueError("Production MongoDB configuration must use an explicit secure connection string.")
+            if self.SMTP_USERNAME and not self.SMTP_USE_TLS:
+                raise ValueError("SMTP_USE_TLS must be enabled when SMTP authentication is configured in production.")
         elif self.BACKEND_ENV == "test":
             # If TEST_DATABASE_URL is explicitly set, prioritize it
             if self.TEST_DATABASE_URL:
@@ -57,6 +85,9 @@ class Settings(BaseSettings):
             elif self.POSTGRES_DB == "solvanta_db" and "solvanta_test_db" not in self.DATABASE_URL:
                 self.POSTGRES_DB = "solvanta_test_db"
                 self.DATABASE_URL = f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/solvanta_test_db"
+            self.MONGODB_DATABASE = "solvanta_auth_test_db"
+        if self.MONGODB_MIN_POOL_SIZE > self.MONGODB_MAX_POOL_SIZE:
+            raise ValueError("MONGODB_MIN_POOL_SIZE cannot exceed MONGODB_MAX_POOL_SIZE.")
         return self
 
     def assert_test_database_isolated(self, url_override: str | None = None) -> None:
@@ -99,6 +130,8 @@ class Settings(BaseSettings):
                 f"POSTGRES_DB is '{self.POSTGRES_DB}' but DATABASE_URL targets '{parsed_db}'. "
                 "Both settings must match exactly before migrations or tests can execute."
             )
+        if parsed.host not in {"localhost", "127.0.0.1", "::1"} or self.POSTGRES_HOST not in {"localhost", "127.0.0.1", "::1"}:
+            raise RuntimeError("FATAL SAFETY GUARDRAIL: Tests may connect only to local PostgreSQL databases.")
 
         # Require parsed database name to equal dedicated test database name
         expected_test_dbs = {"solvanta_test_db"}

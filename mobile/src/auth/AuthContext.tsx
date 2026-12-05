@@ -1,47 +1,16 @@
-/**
- * Solvanta EnergyOS — Unified Authentication Context
- *
- * Provides reactive authentication state across Firebase Email/Password,
- * Native Google Sign-In, and Offline-First Local-Only Guest Mode.
- */
+/** Backend authentication state with persistent MongoDB sessions and offline guest mode. */
 
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  ReactNode,
-} from 'react';
-import {
-  User,
-  onAuthStateChanged,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithCredential,
-  GoogleAuthProvider,
-  signOut as firebaseSignOut,
-} from 'firebase/auth';
-import { getFirebaseAuth, requireFirebaseAuth } from './firebase';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback, ReactNode } from 'react';
+import { AuthApiError, authApi, RegisterResponse, SolvantaUser, TokenResponse } from './authApi';
+import { authStorage } from './authStorage';
 import { normalizeAuthError } from './authErrors';
 import {
-  AuthMode,
-  GuestIdentity,
-  getStoredAuthMode,
-  setStoredAuthMode,
-  getOrCreateGuestIdentity,
-  clearGuestIdentity,
+  AuthMode, GuestIdentity, getStoredAuthMode, setStoredAuthMode, getOrCreateGuestIdentity,
 } from './guestMode';
-import {
-  signInWithGoogleNative,
-  signOutGoogleNative,
-  isGoogleSignInAvailable,
-} from './googleSignIn';
+import { signInWithGoogleNative, signOutGoogleNative, isGoogleSignInAvailable } from './googleSignIn';
 
 export interface AuthContextType {
-  user: User | null;
+  user: SolvantaUser | null;
   guestIdentity: GuestIdentity | null;
   authMode: AuthMode;
   isLoading: boolean;
@@ -49,257 +18,198 @@ export interface AuthContextType {
   isGuest: boolean;
   emailVerified: boolean;
   isGoogleAvailable: boolean;
-
-  // Actions
-  signUpWithEmail: (email: string, password: string) => Promise<User>;
-  signInWithEmail: (email: string, password: string) => Promise<User>;
+  signUpWithEmail: (fullName: string, email: string, password: string) => Promise<RegisterResponse>;
+  signInWithEmail: (email: string, password: string) => Promise<SolvantaUser>;
   signInWithGoogle: () => Promise<{ success: boolean; error?: string; cancelled?: boolean }>;
   sendVerificationEmail: () => Promise<void>;
   reloadUser: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  resetPassword: (token: string, password: string) => Promise<void>;
+  verifyEmail: (token: string) => Promise<void>;
   continueAsGuest: () => Promise<GuestIdentity>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export interface AuthProviderProps {
-  children: ReactNode;
-}
+export interface AuthProviderProps { children: ReactNode }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SolvantaUser | null>(null);
   const [guestIdentity, setGuestIdentity] = useState<GuestIdentity | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode>('none');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const operationId = useRef(0);
 
-  // Effects run only on the client; imports/static rendering never initialize Auth.
+  const activateUser = useCallback(async (response: TokenResponse) => {
+    await authStorage.saveTokens(response.access_token, response.refresh_token);
+    await setStoredAuthMode('mongodb');
+    setGuestIdentity(null);
+    setUser(response.user);
+    setAuthMode('mongodb');
+  }, []);
+
+  const restoreProfile = useCallback(async (): Promise<SolvantaUser | null> => {
+    const access = await authStorage.getAccessToken();
+    if (access) {
+      try { return await authApi.me(access); }
+      catch (error) {
+        if (!(error instanceof AuthApiError) || error.status !== 401) throw error;
+      }
+    }
+    const refresh = await authStorage.getRefreshToken();
+    if (!refresh) return null;
+    const renewed = await authApi.refresh(refresh);
+    await authStorage.saveTokens(renewed.access_token, renewed.refresh_token);
+    return renewed.user;
+  }, []);
+
   useEffect(() => {
-    let isMounted = true;
-    let unsubscribe: (() => void) | undefined;
-
-    async function initializeSession() {
+    let mounted = true;
+    const restore = async () => {
+      const id = operationId.current;
       try {
-        const storedMode = await getStoredAuthMode();
-        if (!isMounted) return;
-        if (storedMode === 'guest') {
+        const mode = await getStoredAuthMode();
+        if (!mounted || operationId.current !== id) return;
+        if (mode === 'guest') {
           const guest = await getOrCreateGuestIdentity();
-          if (!isMounted) return;
-          setGuestIdentity(guest);
-          setAuthMode('guest');
-          setUser(null);
-          setIsLoading(false);
-          return;
-        }
-
-        const auth = getFirebaseAuth();
-        if (!auth) {
-          setIsLoading(false);
-          return;
-        }
-        unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-          try {
-            const mode = await getStoredAuthMode();
-            if (!isMounted) return;
-            // A pending observer must not override an explicitly selected guest session.
-            if (mode === 'guest') {
-              const guest = await getOrCreateGuestIdentity();
-              if (!isMounted) return;
-              setGuestIdentity(guest);
-              setAuthMode('guest');
-              setUser(null);
-            } else if (currentUser) {
-              setUser(currentUser);
-              setAuthMode('firebase');
-              setGuestIdentity(null);
-              await setStoredAuthMode('firebase');
-            } else {
-              setUser(null);
-              setAuthMode('none');
-              setGuestIdentity(null);
-            }
-          } catch {
-            console.warn('Unable to restore the saved authentication session.');
-          } finally {
-            if (isMounted) setIsLoading(false);
+          if (mounted && operationId.current === id) {
+            setGuestIdentity(guest); setUser(null); setAuthMode('guest');
           }
-        });
+          return;
+        }
+        if (mode === 'mongodb') {
+          const restored = await restoreProfile();
+          if (!mounted || operationId.current !== id) return;
+          if (restored?.is_active) {
+            setUser(restored); setGuestIdentity(null); setAuthMode('mongodb');
+          } else {
+            await authStorage.clearTokens(); await setStoredAuthMode('none');
+          }
+        } else {
+          // Drop orphaned tokens without changing any local guest/application data.
+          await authStorage.clearTokens();
+        }
       } catch {
-        console.warn('Unable to initialize the authentication session.');
-        if (isMounted) setIsLoading(false);
+        if (mounted && operationId.current === id) {
+          await authStorage.clearTokens(); await setStoredAuthMode('none');
+          setUser(null); setGuestIdentity(null); setAuthMode('none');
+        }
+      } finally {
+        if (mounted && operationId.current === id) setIsLoading(false);
       }
-    }
-
-    void initializeSession();
-    return () => {
-      isMounted = false;
-      unsubscribe?.();
     };
+    void restore();
+    return () => { mounted = false; };
+  }, [restoreProfile]);
+
+  const signUpWithEmail = useCallback(async (fullName: string, email: string, password: string) => {
+    try { return await authApi.register(fullName, email, password); }
+    catch (error) { throw new Error(normalizeAuthError(error)); }
   }, []);
 
-  // 1. Email/Password Registration
-  const signUpWithEmail = useCallback(async (email: string, password: string): Promise<User> => {
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    const id = ++operationId.current;
     try {
-      const credential = await createUserWithEmailAndPassword(requireFirebaseAuth(), email.trim(), password);
-      const newUser = credential.user;
+      const response = await authApi.login(email, password);
+      if (operationId.current !== id) throw new Error('Sign-in was cancelled.');
+      await activateUser(response);
+      return response.user;
+    } catch (error) { throw new Error(normalizeAuthError(error)); }
+  }, [activateUser]);
 
-      // Automatically dispatch verification email
-      try {
-        await sendEmailVerification(newUser);
-      } catch (verifyErr) {
-        console.warn('Initial verification email dispatch notice:', verifyErr);
-      }
-
-      setUser(newUser);
-      setAuthMode('firebase');
-      setGuestIdentity(null);
-      await setStoredAuthMode('firebase');
-      return newUser;
-    } catch (error: any) {
-      throw new Error(normalizeAuthError(error));
-    }
-  }, []);
-
-  // 2. Email/Password Login
-  const signInWithEmail = useCallback(async (email: string, password: string): Promise<User> => {
-    try {
-      const credential = await signInWithEmailAndPassword(requireFirebaseAuth(), email.trim(), password);
-      const loggedInUser = credential.user;
-      setUser(loggedInUser);
-      setAuthMode('firebase');
-      setGuestIdentity(null);
-      await setStoredAuthMode('firebase');
-      return loggedInUser;
-    } catch (error: any) {
-      throw new Error(normalizeAuthError(error));
-    }
-  }, []);
-
-  // 3. Native Google Sign-In linked to Firebase
   const signInWithGoogle = useCallback(async () => {
+    const id = ++operationId.current;
     try {
-      const auth = requireFirebaseAuth();
-      const googleResult = await signInWithGoogleNative();
-
-      if (googleResult.cancelled) {
-        return { success: false, cancelled: true };
-      }
-
-      if (googleResult.error || !googleResult.idToken) {
-        return {
-          success: false,
-          error: normalizeAuthError(googleResult.error || 'Failed to authenticate with Google.'),
-        };
-      }
-
-      // Exchange Google ID token for Firebase credential
-      const credential = GoogleAuthProvider.credential(googleResult.idToken);
-      const userCredential = await signInWithCredential(auth, credential);
-
-      setUser(userCredential.user);
-      setAuthMode('firebase');
-      setGuestIdentity(null);
-      await setStoredAuthMode('firebase');
-
+      const result = await signInWithGoogleNative();
+      if (result.cancelled) return { success: false, cancelled: true };
+      if (result.error || !result.idToken) return { success: false, error: normalizeAuthError(result.error || 'Google sign-in failed.') };
+      const response = await authApi.google(result.idToken);
+      if (operationId.current !== id) return { success: false, cancelled: true };
+      await activateUser(response);
       return { success: true };
-    } catch (error: any) {
-      return {
-        success: false,
-        error: normalizeAuthError(error),
-      };
-    }
+    } catch (error) { return { success: false, error: normalizeAuthError(error) }; }
+  }, [activateUser]);
+
+  const sendVerificationEmail = useCallback(async () => {
+    const access = await authStorage.getAccessToken();
+    if (!access) throw new Error('Sign in to request a verification email.');
+    try { await authApi.resendVerification(access); }
+    catch (error) { throw new Error(normalizeAuthError(error)); }
   }, []);
 
-  // 4. Send or Resend Verification Email
-  const sendVerificationEmailAction = useCallback(async (): Promise<void> => {
-    const auth = requireFirebaseAuth();
-    if (!auth.currentUser) {
-      throw new Error('No user is currently signed in to verify.');
-    }
+  const reloadUser = useCallback(async () => {
+    try { setUser(await restoreProfile()); }
+    catch (error) { throw new Error(normalizeAuthError(error)); }
+  }, [restoreProfile]);
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    try { await authApi.forgotPassword(email); }
+    catch (error) { throw new Error(normalizeAuthError(error)); }
+  }, []);
+
+  const resetPassword = useCallback(async (token: string, password: string) => {
+    try { await authApi.resetPassword(token, password); }
+    catch (error) { throw new Error(normalizeAuthError(error)); }
+  }, []);
+
+  const verifyEmail = useCallback(async (token: string) => {
     try {
-      await sendEmailVerification(auth.currentUser);
-    } catch (error: any) {
-      throw new Error(normalizeAuthError(error));
-    }
-  }, []);
+      await authApi.verifyEmail(token);
+      if (authMode === 'mongodb') await reloadUser();
+    } catch (error) { throw new Error(normalizeAuthError(error)); }
+  }, [authMode, reloadUser]);
 
-  // 5. Reload User (to refresh email verification status)
-  const reloadUser = useCallback(async (): Promise<void> => {
-    const auth = getFirebaseAuth();
-    if (!auth?.currentUser) return;
-    try {
-      await auth.currentUser.reload();
-      setUser({ ...auth.currentUser } as User);
-    } catch (error: any) {
-      throw new Error(normalizeAuthError(error));
-    }
-  }, []);
-
-  // 6. Password Reset Email
-  const sendPasswordReset = useCallback(async (email: string): Promise<void> => {
-    try {
-      await sendPasswordResetEmail(requireFirebaseAuth(), email.trim());
-    } catch (error: any) {
-      throw new Error(normalizeAuthError(error));
-    }
-  }, []);
-
-  // 7. Offline Local-Only Guest Mode
-  const continueAsGuest = useCallback(async (): Promise<GuestIdentity> => {
-    const identity = await getOrCreateGuestIdentity();
-    setGuestIdentity(identity);
-    setAuthMode('guest');
-    setUser(null);
+  const continueAsGuest = useCallback(async () => {
+    const id = ++operationId.current;
+    const guest = await getOrCreateGuestIdentity();
+    await authStorage.clearTokens();
     await setStoredAuthMode('guest');
-    return identity;
+    if (operationId.current === id) {
+      setGuestIdentity(guest); setUser(null); setAuthMode('guest');
+    }
+    return guest;
   }, []);
 
-  // 8. Secure Sign Out
-  const signOut = useCallback(async (): Promise<void> => {
-    try {
-      if (authMode === 'guest') {
-        await clearGuestIdentity();
-      } else if (authMode === 'firebase') {
-        const auth = getFirebaseAuth();
-        if (auth) await firebaseSignOut(auth);
-        await signOutGoogleNative();
+  const signOut = useCallback(async () => {
+    const id = ++operationId.current;
+    const previousMode = authMode;
+    let access = previousMode === 'mongodb' ? await authStorage.getAccessToken() : null;
+    if (previousMode === 'mongodb') {
+      try {
+        if (access) await authApi.logout(access);
+      } catch {
+        // If the access token expired, rotate once so the backend can revoke the session.
+        try {
+          const refresh = await authStorage.getRefreshToken();
+          if (refresh) {
+            const renewed = await authApi.refresh(refresh);
+            access = renewed.access_token;
+            await authApi.logout(access);
+          }
+        } catch { /* Local cleanup still proceeds when offline or revoked. */ }
       }
-    } catch (error) {
-      console.warn('Sign out cleanup notice:', error);
-    } finally {
-      setUser(null);
-      setGuestIdentity(null);
-      setAuthMode('none');
-      await setStoredAuthMode('none');
+      await signOutGoogleNative();
+    }
+    await authStorage.clearTokens();
+    await setStoredAuthMode('none');
+    if (operationId.current === id) {
+      setUser(null); setGuestIdentity(null); setAuthMode('none');
     }
   }, [authMode]);
 
   const value: AuthContextType = {
-    user,
-    guestIdentity,
-    authMode,
-    isLoading,
-    isAuthenticated: authMode !== 'none',
-    isGuest: authMode === 'guest',
-    emailVerified: user?.emailVerified ?? false,
+    user, guestIdentity, authMode, isLoading,
+    isAuthenticated: authMode !== 'none', isGuest: authMode === 'guest',
+    emailVerified: user?.email_verified ?? false,
     isGoogleAvailable: isGoogleSignInAvailable(),
-    signUpWithEmail,
-    signInWithEmail,
-    signInWithGoogle,
-    sendVerificationEmail: sendVerificationEmailAction,
-    reloadUser,
-    sendPasswordReset,
-    continueAsGuest,
-    signOut,
+    signUpWithEmail, signInWithEmail, signInWithGoogle, sendVerificationEmail,
+    reloadUser, sendPasswordReset, resetPassword, verifyEmail, continueAsGuest, signOut,
   };
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };

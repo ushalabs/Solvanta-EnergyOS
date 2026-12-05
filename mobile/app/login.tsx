@@ -116,7 +116,7 @@ export default function LoginScreen() {
         <View style={styles.titleContainer}>
           <Text style={[styles.title, { color: tokens.textPrimary }]}>Welcome Back</Text>
           <Text style={[styles.subtitle, { color: tokens.textSecondary }]}>
-            Sign in with your Solvanta Firebase credentials
+            Sign in with your Solvanta account
           </Text>
         </View>
 

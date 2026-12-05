@@ -17,7 +17,6 @@
         "backgroundColor": "#0B0D0A"
       },
       "package": "com.solvanta.energyos",
-      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.CAMERA"
       ],

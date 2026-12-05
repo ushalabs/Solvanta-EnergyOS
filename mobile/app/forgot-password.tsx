@@ -69,7 +69,7 @@ export default function ForgotPasswordScreen() {
         <View style={styles.titleContainer}>
           <Text style={[styles.title, { color: tokens.textPrimary }]}>Account Recovery</Text>
           <Text style={[styles.subtitle, { color: tokens.textSecondary }]}>
-            Enter your email and we'll send you a secure Firebase link to reset your password.
+            Enter your email and we’ll send a secure link to reset your Solvanta password.
           </Text>
         </View>
 

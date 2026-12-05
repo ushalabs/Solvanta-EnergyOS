@@ -28,6 +28,7 @@ export default function RegisterScreen() {
   const { tokens } = useTheme();
   const { signUpWithEmail } = useAuth();
 
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -36,8 +37,10 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [registeredSuccess, setRegisteredSuccess] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
 
   const validateInputs = (): string | null => {
+    if (!fullName.trim()) return 'Please enter your full name.';
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       return 'Please enter an email address.';
@@ -49,8 +52,8 @@ export default function RegisterScreen() {
     if (!password) {
       return 'Please enter a password.';
     }
-    if (password.length < 8) {
-      return 'Password must be at least 8 characters long.';
+    if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      return 'Use at least 12 characters with upper and lower case letters, a number, and a symbol.';
     }
     if (password !== confirmPassword) {
       return 'Passwords do not match.';
@@ -68,7 +71,8 @@ export default function RegisterScreen() {
     try {
       setLoading(true);
       setErrorMessage(null);
-      await signUpWithEmail(email, password);
+      const response = await signUpWithEmail(fullName, email, password);
+      setVerificationSent(response.verification_email_sent);
       setRegisteredSuccess(true);
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to create account.');
@@ -107,14 +111,16 @@ export default function RegisterScreen() {
             <CheckCircle2 size={24} color={tokens.greenText} style={{ marginBottom: 8 }} />
             <Text style={[styles.successTitle, { color: tokens.greenText }]}>Account Created Successfully!</Text>
             <Text style={[styles.successDesc, { color: tokens.textPrimary }]}>
-              A verification link has been sent to {email}. You can verify your email anytime from Account Settings.
+              {verificationSent
+                ? `A verification link has been sent to ${email}. Verify your address before signing in.`
+                : 'Your account was created, but email delivery is unavailable right now. Contact support or try again later to request verification.'}
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
               style={[styles.continueBtn, { backgroundColor: tokens.lime }]}
-              onPress={() => router.replace('/(tabs)')}
+              onPress={() => router.replace('/login')}
             >
-              <Text style={[styles.continueBtnText, { color: tokens.onLime }]}>Enter Solvanta</Text>
+              <Text style={[styles.continueBtnText, { color: tokens.onLime }]}>Continue to Sign In</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -128,6 +134,21 @@ export default function RegisterScreen() {
 
         {!registeredSuccess ? (
           <>
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: tokens.textSecondary }]}>FULL NAME</Text>
+              <View style={[styles.inputContainer, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
+                <UserPlus size={18} color={tokens.textSecondary} style={styles.inputIcon} />
+                <TextInput
+                  accessibilityLabel="Full name"
+                  style={[styles.textInput, { color: tokens.textPrimary }]}
+                  placeholder="Your full name"
+                  placeholderTextColor={tokens.textSecondary}
+                  autoCapitalize="words"
+                  value={fullName}
+                  onChangeText={setFullName}
+                />
+              </View>
+            </View>
             {/* Email Input */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: tokens.textSecondary }]}>EMAIL ADDRESS</Text>

@@ -7,7 +7,7 @@
   Model your energy. Understand your backup. Plan for the outage.
 </p>
 
-Solvanta is an Android building-energy digital twin. It brings rooftop solar design, appliance priorities and outage planning into one workflow. Every calculation runs on the phone and every record is stored in an on-device SQLite database. There is no server to run and nothing to deploy; the app works offline. Only sign-in and live weather use the internet.
+Solvanta is an Android building-energy digital twin. It brings rooftop solar design, appliance priorities and outage planning into one workflow. Energy calculations and local records stay on the phone in SQLite, and guest mode works offline. Online account authentication uses FastAPI and MongoDB; live weather also uses the internet. See [authentication setup](docs/MONGODB_AUTH.md) for the local backend services.
 
 ## Screenshots
 
@@ -75,7 +75,7 @@ React Native app (Expo, TypeScript)
 │                         │     simulation · PV · roof geometry · scheduler
 │                         │     forecast · resilience · plans · telemetry
 │                         └── weather ─────────── Open-Meteo (online)
-├── Sign-in ──────────► Firebase Authentication (online) or guest mode
+├── Sign-in ──────────► FastAPI + MongoDB Authentication (online) or guest mode
 ├── Bill reading ─────► ML Kit text recognition (on device)
 └── AR preview ───────► ViroReact + ARCore (on device)
 ```
@@ -90,7 +90,7 @@ The engines began as a Python/FastAPI backend and were ported to TypeScript. A p
 | Data | SQLite (expo-sqlite), on the device |
 | Engines | TypeScript: energy simulation, PV model, Clipper polygon geometry, branch-and-bound scheduler |
 | On-device ML & AR | Google ML Kit text recognition · ViroReact · ARCore |
-| Online services | Firebase Authentication · Open-Meteo weather |
+| Online services | FastAPI/MongoDB authentication · Open-Meteo weather |
 | Testing | Jest (900+ tests) · TypeScript strict mode |
 
 ## Run it
