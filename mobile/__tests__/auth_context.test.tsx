@@ -6,6 +6,7 @@ const mocks = {
   mode: 'none' as string,
   access: null as string | null,
   refresh: null as string | null,
+  profile: null as any,
   user: {
     id: 'usr-1', email: 'person@example.com', full_name: 'Test User', role: 'customer',
     organization_id: null, is_active: true, is_superuser: false, email_verified: false,
@@ -31,7 +32,8 @@ jest.mock('../src/auth/authApi', () => ({
 jest.mock('../src/auth/authStorage', () => ({ authStorage: {
   getAccessToken: async () => mocks.access, getRefreshToken: async () => mocks.refresh,
   saveTokens: async (a: string, r: string) => { mocks.access = a; mocks.refresh = r; },
-  clearTokens: async () => { mocks.access = null; mocks.refresh = null; },
+  clearTokens: async () => { mocks.access = null; mocks.refresh = null; mocks.profile = null; },
+  getProfile: async () => mocks.profile, saveProfile: async (p: any) => { mocks.profile = p; },
 } }));
 jest.mock('../src/auth/guestMode', () => ({
   getStoredAuthMode: async () => mocks.mode,
@@ -49,7 +51,7 @@ function Consumer() { consumer = useAuth(); return null; }
 function mount() { return create(<AuthProvider><Consumer /></AuthProvider>); }
 
 beforeEach(() => {
-  mocks.mode = 'none'; mocks.access = null; mocks.refresh = null; mocks.googleResult = { idToken: 'google-id-token' };
+  mocks.mode = 'none'; mocks.access = null; mocks.refresh = null; mocks.profile = null; mocks.googleResult = { idToken: 'google-id-token' };
   Object.values({ me: mocks.me, login: mocks.login, register: mocks.register, google: mocks.google,
     refreshSession: mocks.refreshSession, logout: mocks.logout, resend: mocks.resend, forgot: mocks.forgot,
     verify: mocks.verify, reset: mocks.reset }).forEach(fn => fn.mockReset());
@@ -65,6 +67,42 @@ test('restores an authenticated MongoDB session by validating /me', async () => 
   expect(mocks.me).toHaveBeenCalledWith('stored-access');
   expect(consumer.authMode).toBe('mongodb');
   expect(consumer.user?.id).toBe('usr-1');
+  tree.unmount();
+});
+
+test('offline launch keeps a signed-in user signed in with the saved profile and tokens', async () => {
+  const { AuthApiError } = require('../src/auth/authApi');
+  mocks.mode = 'mongodb'; mocks.access = 'stored-access'; mocks.refresh = 'stored-refresh'; mocks.profile = mocks.user;
+  mocks.me.mockRejectedValue(new AuthApiError(0, 'Unable to reach Solvanta.'));
+  mocks.refreshSession.mockRejectedValue(new AuthApiError(0, 'Unable to reach Solvanta.'));
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  expect(consumer.authMode).toBe('mongodb');
+  expect(consumer.user?.email).toBe('person@example.com');
+  expect(mocks.access).toBe('stored-access'); expect(mocks.refresh).toBe('stored-refresh'); expect(mocks.mode).toBe('mongodb');
+  tree.unmount();
+});
+
+test('offline launch without a saved profile shows signed out but keeps the session for the next online launch', async () => {
+  const { AuthApiError } = require('../src/auth/authApi');
+  mocks.mode = 'mongodb'; mocks.access = 'stored-access'; mocks.refresh = 'stored-refresh';
+  mocks.me.mockRejectedValue(new AuthApiError(0, 'Unable to reach Solvanta.'));
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  expect(consumer.authMode).toBe('none');
+  expect(mocks.access).toBe('stored-access'); expect(mocks.mode).toBe('mongodb');
+  tree.unmount();
+});
+
+test('a session the server rejects is cleared even when a profile was saved', async () => {
+  const { AuthApiError } = require('../src/auth/authApi');
+  mocks.mode = 'mongodb'; mocks.access = 'revoked'; mocks.refresh = 'revoked-refresh'; mocks.profile = mocks.user;
+  mocks.me.mockRejectedValue(new AuthApiError(401, 'revoked'));
+  mocks.refreshSession.mockRejectedValue(new AuthApiError(401, 'revoked'));
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  expect(consumer.authMode).toBe('none');
+  expect(mocks.access).toBeNull(); expect(mocks.profile).toBeNull(); expect(mocks.mode).toBe('none');
   tree.unmount();
 });
 

@@ -31,6 +31,10 @@ export interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/** Status 0 means the server was not reached (no connection, timeout): not a verdict on the session. */
+const isUnreachable = (error: unknown) => error instanceof AuthApiError && error.status === 0;
+
 export interface AuthProviderProps { children: ReactNode }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
@@ -42,25 +46,39 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const activateUser = useCallback(async (response: TokenResponse) => {
     await authStorage.saveTokens(response.access_token, response.refresh_token);
+    await authStorage.saveProfile(response.user);
     await setStoredAuthMode('mongodb');
     setGuestIdentity(null);
     setUser(response.user);
     setAuthMode('mongodb');
   }, []);
 
+  // Returns the confirmed profile, null when the server rejected the session, or the saved profile when the
+  // server cannot be reached, so a signed-in user stays signed in offline.
   const restoreProfile = useCallback(async (): Promise<SolvantaUser | null> => {
-    const access = await authStorage.getAccessToken();
-    if (access) {
-      try { return await authApi.me(access); }
-      catch (error) {
-        if (!(error instanceof AuthApiError) || error.status !== 401) throw error;
+    try {
+      const access = await authStorage.getAccessToken();
+      if (access) {
+        try {
+          const profile = await authApi.me(access);
+          await authStorage.saveProfile(profile);
+          return profile;
+        } catch (error) {
+          if (!(error instanceof AuthApiError) || error.status !== 401) throw error;
+        }
       }
+      const refresh = await authStorage.getRefreshToken();
+      if (!refresh) return null;
+      const renewed = await authApi.refresh(refresh);
+      await authStorage.saveTokens(renewed.access_token, renewed.refresh_token);
+      await authStorage.saveProfile(renewed.user);
+      return renewed.user;
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+      const saved = await authStorage.getProfile<SolvantaUser>();
+      if (!saved) throw error;
+      return saved;
     }
-    const refresh = await authStorage.getRefreshToken();
-    if (!refresh) return null;
-    const renewed = await authApi.refresh(refresh);
-    await authStorage.saveTokens(renewed.access_token, renewed.refresh_token);
-    return renewed.user;
   }, []);
 
   useEffect(() => {
@@ -89,9 +107,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // Drop orphaned tokens without changing any local guest/application data.
           await authStorage.clearTokens();
         }
-      } catch {
+      } catch (error) {
         if (mounted && operationId.current === id) {
-          await authStorage.clearTokens(); await setStoredAuthMode('none');
+          // Unreachable with no saved profile: show signed out now, but keep the session for the next online launch.
+          if (!isUnreachable(error)) { await authStorage.clearTokens(); await setStoredAuthMode('none'); }
           setUser(null); setGuestIdentity(null); setAuthMode('none');
         }
       } finally {
