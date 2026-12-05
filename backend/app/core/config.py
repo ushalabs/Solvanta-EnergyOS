@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: SecretStr | None = None
     SMTP_FROM_EMAIL: str = "noreply@solvanta.local"
     SMTP_USE_TLS: bool = False
+    EMAIL_VERIFICATION_EXPIRE_HOURS: int = Field(default=24, ge=1, le=168)
+    PASSWORD_RESET_EXPIRE_MINUTES: int = Field(default=30, ge=5, le=120)
+    AUTH_DEEP_LINK_SCHEME: str = "solvanta"
 
     # Database
     POSTGRES_USER: str = "solvanta_user"
@@ -73,6 +76,8 @@ class Settings(BaseSettings):
                 raise ValueError("Production access tokens must expire within 30 minutes.")
             if not self.MONGODB_URL or "localhost" in self.MONGODB_URL or "dev_password" in self.MONGODB_URL:
                 raise ValueError("Production MongoDB configuration must use an explicit secure connection string.")
+            if self.SMTP_USERNAME and not self.SMTP_USE_TLS:
+                raise ValueError("SMTP_USE_TLS must be enabled when SMTP authentication is configured in production.")
         elif self.BACKEND_ENV == "test":
             # If TEST_DATABASE_URL is explicitly set, prioritize it
             if self.TEST_DATABASE_URL:
