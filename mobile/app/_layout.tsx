@@ -25,7 +25,8 @@ function AuthNavigationWatcher() {
 
     if (authMode === 'none' && !isAuthScreen && !isAccountAction) {
       router.replace('/welcome');
-    } else if (authMode !== 'none' && isAuthScreen && !isAccountAction) {
+    } else if (authMode === 'mongodb' && isAuthScreen && !isAccountAction) {
+      // Only signed-in users are sent away from the sign-in screens; a guest may open them to sign in or register.
       router.replace('/(tabs)');
     }
   }, [authMode, isLoading, segments]);

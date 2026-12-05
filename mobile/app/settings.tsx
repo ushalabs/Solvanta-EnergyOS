@@ -105,7 +105,7 @@ export default function SettingsScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Text style={{ color: tokens.limeText, fontSize: 12, lineHeight: 17, fontWeight: '600', marginBottom: 4 }}>
-          LIVE TWIN • Authenticated building and equipment configuration
+          {authMode === 'guest' ? 'GUEST TEST MODE • Building and equipment stored on this device' : 'LIVE TWIN • Building and equipment stored on this device'}
         </Text>
 
         {/* Account & Profile Section */}
