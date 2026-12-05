@@ -9,6 +9,8 @@ class UserBase(BaseModel):
     role: UserRole = UserRole.CUSTOMER
     is_active: bool = True
     is_superuser: bool = False
+    email_verified: bool = False
+    provider: str = "password"
 
 class UserCreate(UserBase):
     password: str
