@@ -21,7 +21,7 @@ Email/password and Google account credentials are verified by FastAPI and stored
    python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
    ```
 
-   MongoDB indexes and connection are initialized by the FastAPI lifespan. `MONGODB_URL` must use the Mongo service hostname `mongodb` inside Docker or `localhost` from a host process. The current inherited first PostgreSQL Alembic revision has a duplicate enum creation on a brand-new database; until that existing migration is corrected outside this auth change, initialize PostgreSQL using the team's established database setup before applying later revisions.
+   MongoDB indexes and connection are initialized by the FastAPI lifespan. `MONGODB_URL` must use the Mongo service hostname `mongodb` inside Docker or `localhost` from a host process. The initial PostgreSQL migration creates the `userrole` enum once and runs from an empty database.
 4. Install and run the mobile app:
 
    ```sh
@@ -43,3 +43,20 @@ SMTP values point to Mailpit in local development. For deployment, use a trusted
 Firebase client configuration never contained users' passwords or a user export. No Firebase accounts are represented as migrated. Former Firebase users must register again or use the account recovery procedure provided by the service operator. Existing PostgreSQL user and organization rows remain in place as compatibility records; production authentication does not accept PostgreSQL password hashes. No automatic or destructive database migration is run by the application.
 
 Changing or signing out of guest mode does not erase its local identity or SQLite records. Firebase Android service configuration is no longer required; existing ignored local files are left untouched. Native Google login uses the OAuth client ID and FastAPI verification.
+
+## PostgreSQL migration verification
+
+The initial Alembic migration previously created `userrole` explicitly using generic `sa.Enum`, then PostgreSQL created the same type again while creating the `users.role` column. It now defines one shared `postgresql.ENUM` with `create_type=False`, creates it explicitly once with `checkfirst=True`, uses it for the column, and drops the users table before explicitly dropping the enum during downgrade. The revision ID, parent revision, labels, and resulting schema are unchanged.
+
+Migration verification used a fresh disposable PostgreSQL 16 container and a database named `solvanta_test_db` with no persistent volume. With `BACKEND_ENV=test`, `POSTGRES_DB=solvanta_test_db`, and a local `DATABASE_URL` targeting that database, the commands were:
+
+```sh
+python -m alembic upgrade head
+python -m alembic upgrade head
+python -m alembic downgrade base
+python -m alembic upgrade head
+```
+
+All four commands succeeded. PostgreSQL catalog queries confirmed exactly one `userrole` enum with labels `ADMIN, ENGINEER, CUSTOMER, TECHNICIAN`, `users.role` has PostgreSQL type `userrole`, the users/organizations/buildings tables and organization foreign key exist, and `alembic_version` is `14_telemetry` (head).
+
+The migration and authentication-specific tests passed together (`python -m pytest -q tests/test_migrations.py tests/test_auth.py`: 7 passed). The full backend suite was run on fresh disposable PostgreSQL and MongoDB test containers and reported 140 passed, 15 failed. One existing isolation-guardrail assertion expects a database-name substring even though the guard rejects the non-local host first. The other failures are energy API tests that cannot obtain the seeded demo account's access token after the suite's migration downgrade/reseed leaves its MongoDB identity projection out of sync. The migration test itself completes successfully; these suite issues are outside the enum migration change.

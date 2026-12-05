@@ -9,6 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 
 # revision identifiers, used by Alembic.
@@ -18,9 +19,16 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+USER_ROLE_ENUM = postgresql.ENUM(
+    'ADMIN', 'ENGINEER', 'CUSTOMER', 'TECHNICIAN',
+    name='userrole',
+    create_type=False,
+)
+
+
 def upgrade() -> None:
-    # Explicitly create enum type safely
-    sa.Enum('ADMIN', 'ENGINEER', 'CUSTOMER', 'TECHNICIAN', name='userrole').create(op.get_bind(), checkfirst=True)
+    # Create the PostgreSQL enum once; the users column reuses this type.
+    USER_ROLE_ENUM.create(op.get_bind(), checkfirst=True)
 
     op.create_table('audit_logs',
     sa.Column('id', sa.String(length=36), nullable=False),
@@ -46,7 +54,7 @@ def upgrade() -> None:
     sa.Column('email', sa.String(length=255), nullable=False),
     sa.Column('hashed_password', sa.String(length=255), nullable=False),
     sa.Column('full_name', sa.String(length=255), nullable=False),
-    sa.Column('role', sa.Enum('ADMIN', 'ENGINEER', 'CUSTOMER', 'TECHNICIAN', name='userrole', create_type=False), nullable=False),
+    sa.Column('role', USER_ROLE_ENUM, nullable=False),
     sa.Column('is_active', sa.Boolean(), nullable=False),
     sa.Column('organization_id', sa.String(length=36), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
@@ -85,4 +93,4 @@ def downgrade() -> None:
     op.drop_table('users')
     op.drop_table('organizations')
     op.drop_table('audit_logs')
-    sa.Enum(name='userrole').drop(op.get_bind(), checkfirst=True)
+    USER_ROLE_ENUM.drop(op.get_bind(), checkfirst=True)
