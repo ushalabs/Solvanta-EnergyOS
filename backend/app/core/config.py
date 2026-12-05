@@ -80,6 +80,10 @@ class Settings(BaseSettings):
             elif self.POSTGRES_DB == "solvanta_db" and "solvanta_test_db" not in self.DATABASE_URL:
                 self.POSTGRES_DB = "solvanta_test_db"
                 self.DATABASE_URL = f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/solvanta_test_db"
+            if "MONGODB_DATABASE" not in self.model_fields_set:
+                self.MONGODB_DATABASE = "solvanta_auth_test_db"
+        if self.MONGODB_MIN_POOL_SIZE > self.MONGODB_MAX_POOL_SIZE:
+            raise ValueError("MONGODB_MIN_POOL_SIZE cannot exceed MONGODB_MAX_POOL_SIZE.")
         return self
 
     def assert_test_database_isolated(self, url_override: str | None = None) -> None:

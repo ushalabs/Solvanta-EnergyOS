@@ -20,6 +20,8 @@ class MongoAuthStore:
     async def connect(self) -> None:
         if self.client is not None:
             return
+        if settings.BACKEND_ENV == "test" and not settings.MONGODB_DATABASE.endswith(("_test", "_test_db")):
+            raise RuntimeError("Refusing to connect authentication tests to a non-test MongoDB database")
         client = AsyncMongoClient(
             settings.MONGODB_URL,
             minPoolSize=settings.MONGODB_MIN_POOL_SIZE,
@@ -47,6 +49,10 @@ class MongoAuthStore:
         self.database = None
         if client is not None:
             await client.close()
+
+    async def ping(self) -> None:
+        await self.connect()
+        await self.client.admin.command("ping")
 
     def require_database(self):
         if self.database is None:
