@@ -21,10 +21,11 @@ function AuthNavigationWatcher() {
       currentFirstSegment === 'login' ||
       currentFirstSegment === 'register' ||
       currentFirstSegment === 'forgot-password';
+    const isAccountAction = currentFirstSegment === 'verify-email' || currentFirstSegment === 'reset-password';
 
-    if (authMode === 'none' && !isAuthScreen) {
+    if (authMode === 'none' && !isAuthScreen && !isAccountAction) {
       router.replace('/welcome');
-    } else if (authMode !== 'none' && isAuthScreen) {
+    } else if (authMode !== 'none' && isAuthScreen && !isAccountAction) {
       router.replace('/(tabs)');
     }
   }, [authMode, isLoading, segments]);
@@ -76,6 +77,8 @@ function AuthNavigationWatcher() {
           animation: 'slide_from_right',
         }}
       />
+      <Stack.Screen name="verify-email" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="reset-password" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen
         name="settings"
         options={{
