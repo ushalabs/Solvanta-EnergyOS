@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShieldCheck, LogIn, UserPlus, Globe, Sparkles } from 'lucide-react-native';
 import { useTheme } from '../src/theme/ThemeContext';
+import { GUEST_MODE_ENABLED } from '../src/auth/guestMode';
 import { useAuth } from '../src/auth/AuthContext';
 import { SPACING, RADIUS } from '../src/theme/tokens';
 import { SolvantaLogo } from '../src/components/SolvantaLogo';
@@ -150,13 +151,14 @@ export default function WelcomeScreen() {
             )}
           </TouchableOpacity>
 
+          {/* Guest mode: development builds only (see GUEST_MODE_ENABLED) */}
+          {GUEST_MODE_ENABLED && <>
           <View style={styles.dividerRow}>
             <View style={[styles.dividerLine, { backgroundColor: tokens.border }]} />
             <Text style={[styles.dividerText, { color: tokens.textSecondary }]}>OR</Text>
             <View style={[styles.dividerLine, { backgroundColor: tokens.border }]} />
           </View>
 
-          {/* Continue Without Account (Mandatory Offline Guest Mode) */}
           <TouchableOpacity
             accessibilityRole="button"
             style={[styles.guestBtn, { backgroundColor: tokens.surfaceElevated, borderColor: tokens.lime }]}
@@ -174,12 +176,13 @@ export default function WelcomeScreen() {
                     Continue Without Account
                   </Text>
                   <Text style={[styles.guestBtnSubtitle, { color: tokens.textSecondary }]}>
-                    Offline Local-Only Mode • No cloud registration required
+                    Testing only • Development builds
                   </Text>
                 </View>
               </>
             )}
           </TouchableOpacity>
+          </>}
         </View>
       </ScrollView>
     </SafeAreaView>

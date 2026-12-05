@@ -11,6 +11,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const AUTH_MODE_STORAGE_KEY = '@solvanta_auth_mode';
+
+/**
+ * Guest mode is a testing aid: on in development builds, off in release builds, where an account is required.
+ * To remove guest mode entirely, set this to false (or delete it and the code paths that check it).
+ */
+export const GUEST_MODE_ENABLED: boolean = typeof __DEV__ === 'undefined' || __DEV__;
 export const GUEST_IDENTITY_STORAGE_KEY = '@solvanta_guest_identity';
 
 export type AuthMode = 'mongodb' | 'guest' | 'none';
@@ -37,9 +43,9 @@ function generateLocalGuestId(): string {
 export async function getStoredAuthMode(): Promise<AuthMode> {
   try {
     const mode = await AsyncStorage.getItem(AUTH_MODE_STORAGE_KEY);
-    if (mode === 'mongodb' || mode === 'guest') {
-      return mode;
-    }
+    if (mode === 'mongodb') return mode;
+    // A guest session from a development build does not carry over into a build without guest mode.
+    if (mode === 'guest') return GUEST_MODE_ENABLED ? mode : 'none';
     // Old Firebase sessions have no valid Solvanta API credentials. Leave guest
     // records untouched and fail closed to the signed-out state.
     if (mode === 'firebase') await AsyncStorage.removeItem(AUTH_MODE_STORAGE_KEY);
