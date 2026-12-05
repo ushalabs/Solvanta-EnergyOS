@@ -85,8 +85,7 @@ class Settings(BaseSettings):
             elif self.POSTGRES_DB == "solvanta_db" and "solvanta_test_db" not in self.DATABASE_URL:
                 self.POSTGRES_DB = "solvanta_test_db"
                 self.DATABASE_URL = f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/solvanta_test_db"
-            if "MONGODB_DATABASE" not in self.model_fields_set:
-                self.MONGODB_DATABASE = "solvanta_auth_test_db"
+            self.MONGODB_DATABASE = "solvanta_auth_test_db"
         if self.MONGODB_MIN_POOL_SIZE > self.MONGODB_MAX_POOL_SIZE:
             raise ValueError("MONGODB_MIN_POOL_SIZE cannot exceed MONGODB_MAX_POOL_SIZE.")
         return self
@@ -131,6 +130,8 @@ class Settings(BaseSettings):
                 f"POSTGRES_DB is '{self.POSTGRES_DB}' but DATABASE_URL targets '{parsed_db}'. "
                 "Both settings must match exactly before migrations or tests can execute."
             )
+        if parsed.host not in {"localhost", "127.0.0.1", "::1"} or self.POSTGRES_HOST not in {"localhost", "127.0.0.1", "::1"}:
+            raise RuntimeError("FATAL SAFETY GUARDRAIL: Tests may connect only to local PostgreSQL databases.")
 
         # Require parsed database name to equal dedicated test database name
         expected_test_dbs = {"solvanta_test_db"}
