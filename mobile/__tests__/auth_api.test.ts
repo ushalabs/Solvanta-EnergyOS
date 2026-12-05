@@ -1,0 +1,40 @@
+import { authApi, AuthApiError } from '../src/auth/authApi';
+
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { hostUri: '127.0.0.1:8081' } } }));
+
+const fetchMock = jest.fn();
+beforeEach(() => {
+  fetchMock.mockReset();
+  Object.assign(globalThis, { fetch: fetchMock });
+});
+
+test('uses the OAuth2 form contract and normalizes the email for password login', async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ access_token: 'a', refresh_token: 'r' }) });
+  await authApi.login(' Test@Example.COM ', 'secret');
+  const [url, options] = fetchMock.mock.calls[0];
+  expect(url).toMatch(/\/api\/v1\/auth\/login$/);
+  expect(options.headers.get('Content-Type')).toBe('application/x-www-form-urlencoded');
+  expect(options.body.toString()).toBe('username=test%40example.com&password=secret');
+});
+
+test('sends bearer tokens to profile and logout endpoints', async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'user-1' }) });
+  await authApi.me('access-token');
+  expect(fetchMock.mock.calls[0][1].headers.get('Authorization')).toBe('Bearer access-token');
+  await authApi.logout('access-token');
+  expect(fetchMock.mock.calls[1][1].method).toBe('POST');
+});
+
+test('sends Google ID tokens only to the backend token verification endpoint', async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ access_token: 'api-access' }) });
+  await authApi.google('google-id-token-value');
+  expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/v1\/auth\/google$/);
+  expect(fetchMock.mock.calls[0][1].body).toContain('google-id-token-value');
+});
+
+test('returns safe server validation details and handles offline requests', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 409, json: async () => ({ detail: 'A user with this email address already exists.' }) });
+  await expect(authApi.login('person@example.com', 'secret')).rejects.toMatchObject({ status: 409 });
+  fetchMock.mockRejectedValue(new Error('network offline'));
+  await expect(authApi.me('token')).rejects.toMatchObject({ status: 0, message: expect.stringContaining('reach Solvanta') });
+});

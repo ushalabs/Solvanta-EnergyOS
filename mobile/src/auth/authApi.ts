@@ -46,7 +46,8 @@ export class AuthApiError extends Error {
 
 async function request<T>(path: string, options: RequestInit = {}, accessToken?: string): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !(options.body instanceof URLSearchParams)) headers.set('Content-Type', 'application/json');
+  if (options.body instanceof URLSearchParams) headers.set('Content-Type', 'application/x-www-form-urlencoded');
+  else if (options.body) headers.set('Content-Type', 'application/json');
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
   let response: Response;
   try {
