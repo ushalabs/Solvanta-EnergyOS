@@ -1,6 +1,6 @@
 import os
 from typing import List
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEV_SECRET = "solvanta-local-dev-insecure-secret-key-change-in-production-32chars"
@@ -22,7 +22,21 @@ class Settings(BaseSettings):
     # Security & Auth
     SECRET_KEY: str = INSECURE_DEV_SECRET
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=1, le=1440)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30, ge=1, le=365)
+
+    # Authentication identities and sessions are authoritative in MongoDB.
+    MONGODB_URL: str = "mongodb://solvanta_mongo:solvanta_mongo_dev_password@localhost:27017/?authSource=admin"
+    MONGODB_DATABASE: str = "solvanta_auth"
+    MONGODB_MIN_POOL_SIZE: int = Field(default=1, ge=0)
+    MONGODB_MAX_POOL_SIZE: int = Field(default=20, ge=1)
+    GOOGLE_OAUTH_CLIENT_ID: str = ""
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: SecretStr | None = None
+    SMTP_FROM_EMAIL: str = "noreply@solvanta.local"
+    SMTP_USE_TLS: bool = False
 
     # Database
     POSTGRES_USER: str = "solvanta_user"
@@ -50,6 +64,10 @@ class Settings(BaseSettings):
                 raise ValueError("Insecure default SECRET_KEY is strictly forbidden in production environment.")
             if len(self.SECRET_KEY) < 32:
                 raise ValueError("Production SECRET_KEY must be at least 32 characters long.")
+            if self.ACCESS_TOKEN_EXPIRE_MINUTES > 30:
+                raise ValueError("Production access tokens must expire within 30 minutes.")
+            if not self.MONGODB_URL or "localhost" in self.MONGODB_URL or "dev_password" in self.MONGODB_URL:
+                raise ValueError("Production MongoDB configuration must use an explicit secure connection string.")
         elif self.BACKEND_ENV == "test":
             # If TEST_DATABASE_URL is explicitly set, prioritize it
             if self.TEST_DATABASE_URL:
