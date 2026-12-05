@@ -22,6 +22,7 @@ import {
   ShieldCheck,
 } from 'lucide-react-native';
 import { useTheme } from '../src/theme/ThemeContext';
+import { GUEST_MODE_ENABLED } from '../src/auth/guestMode';
 import { useAuth } from '../src/auth/AuthContext';
 import { SPACING, RADIUS } from '../src/theme/tokens';
 
@@ -233,7 +234,8 @@ export default function LoginScreen() {
           )}
         </TouchableOpacity>
 
-        {/* Continue Without Account */}
+        {/* Guest mode: development builds only (see GUEST_MODE_ENABLED) */}
+        {GUEST_MODE_ENABLED && (
         <TouchableOpacity
           accessibilityRole="button"
           style={[styles.guestBtn, { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border }]}
@@ -245,6 +247,7 @@ export default function LoginScreen() {
             Continue Without Account (Guest Mode)
           </Text>
         </TouchableOpacity>
+        )}
 
         {/* Footer Link to Register */}
         <View style={styles.footerRow}>

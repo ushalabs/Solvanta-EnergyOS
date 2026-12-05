@@ -5,7 +5,7 @@ import { AuthApiError, authApi, RegisterResponse, SolvantaUser, TokenResponse } 
 import { authStorage } from './authStorage';
 import { normalizeAuthError } from './authErrors';
 import {
-  AuthMode, GuestIdentity, getStoredAuthMode, setStoredAuthMode, getOrCreateGuestIdentity,
+  AuthMode, GuestIdentity, getStoredAuthMode, setStoredAuthMode, getOrCreateGuestIdentity, GUEST_MODE_ENABLED,
 } from './guestMode';
 import { signInWithGoogleNative, signOutGoogleNative, isGoogleSignInAvailable } from './googleSignIn';
 
@@ -179,6 +179,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, [authMode, reloadUser]);
 
   const continueAsGuest = useCallback(async () => {
+    if (!GUEST_MODE_ENABLED) throw new Error('Guest mode is only available in development builds. Sign in to continue.');
     const id = ++operationId.current;
     const guest = await getOrCreateGuestIdentity();
     await authStorage.clearTokens();
