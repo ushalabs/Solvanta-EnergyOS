@@ -21,6 +21,7 @@ class Settings(BaseSettings):
 
     # Security & Auth
     SECRET_KEY: str = INSECURE_DEV_SECRET
+    JWT_SECRET_KEY: str = INSECURE_DEV_SECRET
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=1, le=1440)
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30, ge=1, le=365)
@@ -64,6 +65,10 @@ class Settings(BaseSettings):
                 raise ValueError("Insecure default SECRET_KEY is strictly forbidden in production environment.")
             if len(self.SECRET_KEY) < 32:
                 raise ValueError("Production SECRET_KEY must be at least 32 characters long.")
+            if self.JWT_SECRET_KEY == INSECURE_DEV_SECRET or "insecure" in self.JWT_SECRET_KEY.lower():
+                raise ValueError("Insecure default JWT_SECRET_KEY is strictly forbidden in production environment.")
+            if len(self.JWT_SECRET_KEY) < 32:
+                raise ValueError("Production JWT_SECRET_KEY must be at least 32 characters long.")
             if self.ACCESS_TOKEN_EXPIRE_MINUTES > 30:
                 raise ValueError("Production access tokens must expire within 30 minutes.")
             if not self.MONGODB_URL or "localhost" in self.MONGODB_URL or "dev_password" in self.MONGODB_URL:
