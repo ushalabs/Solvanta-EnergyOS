@@ -71,7 +71,11 @@ class MongoAuthRepository:
                 "revoked_at": None,
                 "expires_at": {"$gt": now},
             },
-            {"$set": {"refresh_token_hash": hash_token(next_token), "last_rotated_at": now}},
+            {"$set": {
+                "refresh_token_hash": hash_token(next_token),
+                "last_rotated_at": now,
+                "expires_at": now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+            }},
             return_document=ReturnDocument.AFTER,
         )
 

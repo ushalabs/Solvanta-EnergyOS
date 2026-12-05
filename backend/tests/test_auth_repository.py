@@ -45,6 +45,7 @@ async def test_refresh_rotation_queries_hashed_token_and_live_session():
     assert query["revoked_at"] is None
     assert query["expires_at"]["$gt"] <= datetime.now(timezone.utc)
     assert update["$set"]["refresh_token_hash"] == hash_token("new raw token")
+    assert update["$set"]["expires_at"] > datetime.now(timezone.utc)
 
 
 @pytest.mark.asyncio
