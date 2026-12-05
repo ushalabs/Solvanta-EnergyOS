@@ -1,5 +1,5 @@
 /**
- * Solvanta EnergyOS — Firebase & Guest Authentication Test Suite
+ * Solvanta EnergyOS — Backend and Guest Authentication Test Suite
  */
 
 const memoryStore: Record<string, string> = {};
@@ -70,8 +70,8 @@ import {
   signInWithGoogleNative,
 } from '../src/auth/googleSignIn';
 
-describe('1. Firebase Error Normalization', () => {
-  test('maps common Firebase Authentication error codes to user-friendly messages', () => {
+describe('1. Authentication Error Normalization', () => {
+  test('maps authentication errors to user-friendly messages', () => {
     expect(normalizeAuthError({ code: 'auth/email-already-in-use' })).toBe(
       'This email address is already registered. Please sign in instead.'
     );
@@ -88,7 +88,7 @@ describe('1. Firebase Error Normalization', () => {
       'Incorrect email or password. Please verify your credentials or reset your password.'
     );
     expect(normalizeAuthError({ code: 'auth/weak-password' })).toBe(
-      'Password is too weak. Please use at least 8 characters with numbers or symbols.'
+      'Password must be at least 12 characters and include upper and lower case letters, a number, and a symbol.'
     );
     expect(normalizeAuthError({ code: 'auth/too-many-requests' })).toBe(
       'Access temporarily blocked due to multiple failed attempts. Please wait a few moments or reset your password.'
@@ -167,10 +167,17 @@ describe('3. Local-Only / Guest Mode (Offline Identity)', () => {
     expect(mode).toBe('guest');
   });
 
-  test('stores and restores firebase auth mode', async () => {
-    await setStoredAuthMode('firebase');
+  test('stores and restores MongoDB auth mode', async () => {
+    await setStoredAuthMode('mongodb');
     const mode = await getStoredAuthMode();
-    expect(mode).toBe('firebase');
+    expect(mode).toBe('mongodb');
+  });
+
+  test('legacy Firebase mode fails closed and preserves guest data', async () => {
+    const guest = await getOrCreateGuestIdentity();
+    await AsyncStorage.setItem(AUTH_MODE_STORAGE_KEY, 'firebase');
+    expect(await getStoredAuthMode()).toBe('none');
+    expect(await AsyncStorage.getItem(GUEST_IDENTITY_STORAGE_KEY)).toContain(guest.guestId);
   });
 
   test('generates persistent guest identity with local ID without cloud calls', async () => {
@@ -251,23 +258,21 @@ describe('5. Identity Isolation and Session Restoration Contracts', () => {
     expect(legacyToken).toBe('legacy_fastapi_jwt');
   });
 
-  test('switching from guest to firebase removes guest identity cleanly', async () => {
+  test('switching from guest to MongoDB authentication preserves guest identity', async () => {
     await getOrCreateGuestIdentity();
     await setStoredAuthMode('guest');
 
     expect(await getStoredAuthMode()).toBe('guest');
 
-    // Simulate user authenticating with Firebase
-    await clearGuestIdentity();
-    await setStoredAuthMode('firebase');
+    await setStoredAuthMode('mongodb');
 
-    expect(await getStoredAuthMode()).toBe('firebase');
-    expect(await AsyncStorage.getItem(GUEST_IDENTITY_STORAGE_KEY)).toBeNull();
+    expect(await getStoredAuthMode()).toBe('mongodb');
+    expect(await AsyncStorage.getItem(GUEST_IDENTITY_STORAGE_KEY)).not.toBeNull();
   });
 
   test('sign-out clears active mode to none', async () => {
-    await setStoredAuthMode('firebase');
-    expect(await getStoredAuthMode()).toBe('firebase');
+    await setStoredAuthMode('mongodb');
+    expect(await getStoredAuthMode()).toBe('mongodb');
 
     await setStoredAuthMode('none');
     expect(await getStoredAuthMode()).toBe('none');

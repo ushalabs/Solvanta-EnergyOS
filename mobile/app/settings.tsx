@@ -85,7 +85,7 @@ export default function SettingsScreen() {
     router.replace('/welcome');
   };
 
-  const isGoogle = user?.providerData?.some((p) => p.providerId === 'google.com');
+  const isGoogle = user?.provider === 'google';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: tokens.background }]} edges={['top', 'left', 'right']}>
@@ -114,9 +114,9 @@ export default function SettingsScreen() {
         </Text>
 
         <View style={[styles.card, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
-          {authMode === 'firebase' && user ? (
+          {authMode === 'mongodb' && user ? (
             <>
-              {/* Signed-in Firebase User */}
+              {/* Signed-in Solvanta account */}
               <View style={styles.profileHeader}>
                 <View style={[styles.avatarWell, { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border }]}>
                   {isGoogle ? (
@@ -127,7 +127,7 @@ export default function SettingsScreen() {
                 </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={[styles.userName, { color: tokens.textPrimary }]}>
-                    {user.displayName || user.email?.split('@')[0] || 'Solvanta User'}
+                    {user.full_name || user.email?.split('@')[0] || 'Solvanta User'}
                   </Text>
                   <Text style={[styles.userEmail, { color: tokens.textSecondary }]}>
                     {user.email}

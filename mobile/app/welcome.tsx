@@ -94,7 +94,7 @@ export default function WelcomeScreen() {
           <View style={styles.featureRow}>
             <Globe size={18} color={tokens.greenText} style={{ marginRight: 10 }} />
             <Text style={[styles.featureText, { color: tokens.textPrimary }]}>
-              Optional Firebase Cloud Identity Sync
+              Optional Solvanta Account Sync
             </Text>
           </View>
         </View>

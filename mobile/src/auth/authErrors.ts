@@ -1,5 +1,5 @@
 /**
- * Solvanta EnergyOS — Firebase Authentication Error Normalization
+ * Solvanta EnergyOS — Authentication Error Normalization
  *
  * Normalizes error codes into user-friendly messages without exposing
  * internal system details or sensitive credentials.
@@ -11,10 +11,18 @@ export function normalizeAuthError(error: any): string {
   const code: string = error.code || (typeof error === 'string' ? error : '');
   const message: string = error.message || '';
 
+  if (error.status === 409) return 'This email address is already registered. Please sign in instead.';
+  if (error.status === 429) return 'Too many attempts. Please wait a while and try again.';
+  if (error.status === 0) return 'Unable to reach Solvanta. Check your connection and try again.';
+  if (message === 'Incorrect email or password') return 'Incorrect email or password. Please verify your credentials or reset your password.';
+  if (message === 'Account is inactive') return 'This user account has been disabled. Please contact support.';
+
   switch (code) {
     case 'auth/email-already-in-use':
+    case 'email-already-in-use':
       return 'This email address is already registered. Please sign in instead.';
     case 'auth/invalid-email':
+    case 'value_error':
       return 'Please enter a valid email address.';
     case 'auth/user-not-found':
       return 'No account was found with this email. Please check the spelling or create an account.';
@@ -23,7 +31,7 @@ export function normalizeAuthError(error: any): string {
     case 'auth/invalid-login-credentials':
       return 'Incorrect email or password. Please verify your credentials or reset your password.';
     case 'auth/weak-password':
-      return 'Password is too weak. Please use at least 8 characters with numbers or symbols.';
+      return 'Password must be at least 12 characters and include upper and lower case letters, a number, and a symbol.';
     case 'auth/too-many-requests':
       return 'Access temporarily blocked due to multiple failed attempts. Please wait a few moments or reset your password.';
     case 'auth/network-request-failed':

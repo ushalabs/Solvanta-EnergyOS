@@ -9,7 +9,7 @@
 
 import { Platform, TurboModuleRegistry, NativeModules } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { GOOGLE_OAUTH_WEB_CLIENT_ID } from './firebaseConfig';
+import { GOOGLE_OAUTH_WEB_CLIENT_ID } from './authConfig';
 
 export interface GoogleSignInResult {
   idToken?: string;
@@ -48,7 +48,7 @@ export function isGoogleSignInAvailable(): boolean {
 let isConfigured = false;
 
 /**
- * Configure Google Sign-In with the Firebase Web Client ID.
+ * Configure native Google Sign-In with the OAuth Web Client ID accepted by FastAPI.
  */
 export async function configureGoogleSignIn(): Promise<boolean> {
   if (!isGoogleSignInAvailable()) {
@@ -74,7 +74,7 @@ export async function configureGoogleSignIn(): Promise<boolean> {
 
 /**
  * Execute native Google Sign-In flow.
- * Returns the verified ID token for Firebase credential linking, or cancellation/error states.
+ * Returns the Google ID token for verification by FastAPI, or cancellation/error states.
  */
 export async function signInWithGoogleNative(): Promise<GoogleSignInResult> {
   if (!isGoogleSignInAvailable()) {

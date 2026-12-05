@@ -1,370 +1,121 @@
-/**
- * Solvanta EnergyOS — AuthContext State Transitions & Session Lifecycle Tests
- */
-
-const memoryStore: Record<string, string> = {};
-
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  __esModule: true,
-  default: {
-    getItem: jest.fn(async (key: string) => memoryStore[key] || null),
-    setItem: jest.fn(async (key: string, val: string) => {
-      memoryStore[key] = val;
-    }),
-    removeItem: jest.fn(async (key: string) => {
-      delete memoryStore[key];
-    }),
-    clear: jest.fn(async () => {
-      Object.keys(memoryStore).forEach((k) => delete memoryStore[k]);
-    }),
-  },
-}));
-
-jest.mock('expo-constants', () => ({
-  __esModule: true,
-  default: {
-    appOwnership: 'standalone',
-    executionEnvironment: 'standalone',
-    expoConfig: {},
-  },
-  ExecutionEnvironment: {
-    Bare: 'bare',
-    Standalone: 'standalone',
-    StoreClient: 'storeClient',
-  },
-}));
-
-jest.mock('react-native', () => ({
-  Platform: { OS: 'android', select: (o: any) => o.android || o.default },
-  TurboModuleRegistry: { get: jest.fn((): any => ({})), getEnforcing: jest.fn() },
-  NativeModules: {},
-  StyleSheet: { create: (s: any) => s },
-}));
-
-const mockCurrentUser: any = {
-  uid: 'usr_test_123',
-  email: 'engineer@solvanta.energy',
-  emailVerified: false,
-  displayName: 'Lead Engineer',
-  reload: jest.fn(async () => {}),
-};
-
-const mockAuthInstance: any = {
-  currentUser: mockCurrentUser,
-};
-
-const mockGetFirebaseAuth = jest.fn((): any => mockAuthInstance);
-jest.mock('../src/auth/firebase', () => ({
-  getFirebaseAuth: () => mockGetFirebaseAuth(),
-  requireFirebaseAuth: () => {
-    const auth = mockGetFirebaseAuth();
-    if (!auth) throw new Error('Firebase sign-in is unavailable in this build.');
-    return auth;
-  },
-}));
-
-let authStateCallback: ((user: any) => void) | null = null;
-
-jest.mock('firebase/app', () => ({
-  getApps: jest.fn(() => [{ name: '[DEFAULT]' }]),
-  getApp: jest.fn(() => ({ name: '[DEFAULT]' })),
-  initializeApp: jest.fn(() => ({ name: '[DEFAULT]' })),
-}));
-
-jest.mock('firebase/auth', () => ({
-  getAuth: jest.fn(() => mockAuthInstance),
-  initializeAuth: jest.fn(() => mockAuthInstance),
-  getReactNativePersistence: jest.fn(() => ({})),
-  onAuthStateChanged: jest.fn((auth: any, cb: (user: any) => void) => {
-    authStateCallback = cb;
-    return jest.fn(); // unsubscribe
-  }),
-  createUserWithEmailAndPassword: jest.fn(async (_auth, email, _pass) => ({
-    user: {
-      uid: 'new_uid_789',
-      email,
-      emailVerified: false,
-      displayName: null,
-      reload: jest.fn(async () => {}),
-    },
-  })),
-  signInWithEmailAndPassword: jest.fn(async (_auth, email, _pass) => ({
-    user: {
-      uid: 'login_uid_456',
-      email,
-      emailVerified: true,
-      displayName: 'Authenticated User',
-      reload: jest.fn(async () => {}),
-    },
-  })),
-  sendEmailVerification: jest.fn(async () => {}),
-  sendPasswordResetEmail: jest.fn(async () => {}),
-  GoogleAuthProvider: {
-    credential: jest.fn((token: string) => ({ providerId: 'google.com', token })),
-  },
-  signInWithCredential: jest.fn(async (_auth, _cred) => ({
-    user: {
-      uid: 'google_uid_999',
-      email: 'google.user@solvanta.energy',
-      emailVerified: true,
-      displayName: 'Google User',
-      providerData: [{ providerId: 'google.com' }],
-      reload: jest.fn(async () => {}),
-    },
-  })),
-  signOut: jest.fn(async () => {}),
-}));
-
-const mockSignInWithGoogleNative = jest.fn();
-jest.mock('../src/auth/googleSignIn', () => ({
-  isGoogleSignInAvailable: jest.fn(() => true),
-  signInWithGoogleNative: (...args: any[]) => mockSignInWithGoogleNative(...args),
-  signOutGoogleNative: jest.fn(async () => {}),
-}));
-
 import React from 'react';
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AuthProvider, useAuth } from '../src/auth/AuthContext';
-import * as firebaseAuth from 'firebase/auth';
+import { act, create } from 'react-test-renderer';
+import { AuthProvider, useAuth, AuthContextType } from '../src/auth/AuthContext';
 
-(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+const mocks = {
+  mode: 'none' as string,
+  access: null as string | null,
+  refresh: null as string | null,
+  user: {
+    id: 'usr-1', email: 'person@example.com', full_name: 'Test User', role: 'customer',
+    organization_id: null, is_active: true, is_superuser: false, email_verified: false,
+    provider: 'password', created_at: '', updated_at: '',
+  },
+  token: { access_token: 'access', refresh_token: 'refresh', token_type: 'bearer', expires_in: 900, user: null as any },
+  googleResult: { idToken: 'google-id-token' } as any,
+  me: jest.fn(), login: jest.fn(), register: jest.fn(), google: jest.fn(), refreshSession: jest.fn(),
+  logout: jest.fn(), resend: jest.fn(), forgot: jest.fn(), verify: jest.fn(), reset: jest.fn(),
+};
+mocks.token.user = mocks.user;
 
-// Helper component to extract AuthContext value
-let authContextConsumer: ReturnType<typeof useAuth>;
-function AuthConsumer({ onReady }: { onReady?: () => void }) {
-  authContextConsumer = useAuth();
-  React.useEffect(() => {
-    if (onReady) onReady();
-  }, [onReady]);
-  return null;
-}
+jest.mock('../src/auth/authApi', () => ({
+  AuthApiError: class AuthApiError extends Error { constructor(public status: number, message: string) { super(message); } },
+  authApi: {
+    me: (...args: any[]) => mocks.me(...args), login: (...args: any[]) => mocks.login(...args),
+    register: (...args: any[]) => mocks.register(...args), google: (...args: any[]) => mocks.google(...args),
+    refresh: (...args: any[]) => mocks.refreshSession(...args), logout: (...args: any[]) => mocks.logout(...args),
+    resendVerification: (...args: any[]) => mocks.resend(...args), forgotPassword: (...args: any[]) => mocks.forgot(...args),
+    verifyEmail: (...args: any[]) => mocks.verify(...args), resetPassword: (...args: any[]) => mocks.reset(...args),
+  },
+}));
+jest.mock('../src/auth/authStorage', () => ({ authStorage: {
+  getAccessToken: async () => mocks.access, getRefreshToken: async () => mocks.refresh,
+  saveTokens: async (a: string, r: string) => { mocks.access = a; mocks.refresh = r; },
+  clearTokens: async () => { mocks.access = null; mocks.refresh = null; },
+} }));
+jest.mock('../src/auth/guestMode', () => ({
+  getStoredAuthMode: async () => mocks.mode,
+  setStoredAuthMode: async (mode: string) => { mocks.mode = mode; },
+  getOrCreateGuestIdentity: async () => ({ guestId: 'guest-1', displayName: 'Offline Guest User', createdAt: '', isGuest: true }),
+}));
+jest.mock('../src/auth/googleSignIn', () => ({
+  isGoogleSignInAvailable: () => true,
+  signInWithGoogleNative: async () => mocks.googleResult,
+  signOutGoogleNative: jest.fn(),
+}));
 
-describe('AuthContext State Transitions', () => {
-  let tree: ReactTestRenderer;
+let consumer!: AuthContextType;
+function Consumer() { consumer = useAuth(); return null; }
+function mount() { return create(<AuthProvider><Consumer /></AuthProvider>); }
 
-  beforeEach(async () => {
-    await AsyncStorage.clear();
-    jest.clearAllMocks();
-    mockGetFirebaseAuth.mockReturnValue(mockAuthInstance);
-    authStateCallback = null;
-  });
+beforeEach(() => {
+  mocks.mode = 'none'; mocks.access = null; mocks.refresh = null; mocks.googleResult = { idToken: 'google-id-token' };
+  Object.values({ me: mocks.me, login: mocks.login, register: mocks.register, google: mocks.google,
+    refreshSession: mocks.refreshSession, logout: mocks.logout, resend: mocks.resend, forgot: mocks.forgot,
+    verify: mocks.verify, reset: mocks.reset }).forEach(fn => fn.mockReset());
+  mocks.token.user = mocks.user;
+  mocks.me.mockResolvedValue(mocks.user); mocks.login.mockResolvedValue(mocks.token);
+  mocks.google.mockResolvedValue(mocks.token); mocks.refreshSession.mockResolvedValue(mocks.token);
+});
 
-  afterEach(async () => {
-    if (tree) {
-      await act(async () => {
-        tree.unmount();
-      });
-    }
-  });
+test('restores an authenticated MongoDB session by validating /me', async () => {
+  mocks.mode = 'mongodb'; mocks.access = 'stored-access';
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  expect(mocks.me).toHaveBeenCalledWith('stored-access');
+  expect(consumer.authMode).toBe('mongodb');
+  expect(consumer.user?.id).toBe('usr-1');
+  tree.unmount();
+});
 
-  test('restores offline guest identity from storage on launch', async () => {
-    await AsyncStorage.setItem('@solvanta_auth_mode', 'guest');
-    await AsyncStorage.setItem(
-      '@solvanta_guest_identity',
-      JSON.stringify({
-        guestId: 'guest_restored_1',
-        displayName: 'Offline Guest User',
-        createdAt: '2026-10-30T00:00:00.000Z',
-        isGuest: true,
-      })
-    );
+test('rotates expired access sessions and stores the replacement refresh token', async () => {
+  const { AuthApiError } = require('../src/auth/authApi');
+  mocks.mode = 'mongodb'; mocks.access = 'expired'; mocks.refresh = 'old-refresh';
+  mocks.me.mockRejectedValue(new AuthApiError(401, 'expired'));
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  expect(mocks.refreshSession).toHaveBeenCalledWith('old-refresh');
+  expect(mocks.access).toBe('access'); expect(mocks.refresh).toBe('refresh');
+  expect(consumer.authMode).toBe('mongodb');
+  tree.unmount();
+});
 
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
+test('login persists backend tokens and activates the MongoDB identity', async () => {
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  await act(async () => { await consumer.signInWithEmail('person@example.com', 'secret'); });
+  expect(mocks.login).toHaveBeenCalledWith('person@example.com', 'secret');
+  expect(mocks.access).toBe('access'); expect(consumer.authMode).toBe('mongodb');
+  tree.unmount();
+});
 
-    expect(authContextConsumer.authMode).toBe('guest');
-    expect(authContextConsumer.isGuest).toBe(true);
-    expect(authContextConsumer.isAuthenticated).toBe(true);
-    expect(authContextConsumer.guestIdentity?.guestId).toBe('guest_restored_1');
-    expect(authContextConsumer.user).toBeNull();
-  });
+test('restores guest identity without backend calls and retains it after guest logout', async () => {
+  mocks.mode = 'guest';
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  expect(consumer.isGuest).toBe(true); expect(mocks.me).not.toHaveBeenCalled();
+  await act(async () => { await consumer.signOut(); });
+  expect(consumer.authMode).toBe('none');
+  expect(mocks.mode).toBe('none');
+  tree.unmount();
+});
 
-  test('missing configuration leaves startup usable and rejects cloud sign-in clearly', async () => {
-    mockGetFirebaseAuth.mockReturnValue(null);
-    await act(async () => { tree = create(<AuthProvider><AuthConsumer /></AuthProvider>); });
-    expect(authContextConsumer.isLoading).toBe(false);
-    expect(authContextConsumer.authMode).toBe('none');
-    expect(firebaseAuth.onAuthStateChanged).not.toHaveBeenCalled();
-    await expect(authContextConsumer.signInWithEmail('user@example.com', 'password')).rejects.toThrow('unavailable');
-    await act(async () => { await authContextConsumer.continueAsGuest(); });
-    expect(authContextConsumer.isGuest).toBe(true);
-  });
+test('sends native Google ID token to the backend for Solvanta credentials', async () => {
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  let response: any;
+  await act(async () => { response = await consumer.signInWithGoogle(); });
+  expect(response.success).toBe(true); expect(mocks.google).toHaveBeenCalledWith('google-id-token');
+  expect(consumer.authMode).toBe('mongodb');
+  tree.unmount();
+});
 
-  test('restores guest without initializing Firebase or observing it', async () => {
-    await AsyncStorage.setItem('@solvanta_auth_mode', 'guest');
-    await act(async () => { tree = create(<AuthProvider><AuthConsumer /></AuthProvider>); });
-    expect(mockGetFirebaseAuth).not.toHaveBeenCalled();
-    expect(firebaseAuth.onAuthStateChanged).not.toHaveBeenCalled();
-    expect(authContextConsumer.isLoading).toBe(false);
-  });
-
-  test('restores a Firebase session through the client observer', async () => {
-    await act(async () => { tree = create(<AuthProvider><AuthConsumer /></AuthProvider>); });
-    await act(async () => { await authStateCallback?.(mockCurrentUser); });
-    expect(authContextConsumer.user?.uid).toBe(mockCurrentUser.uid);
-    expect(authContextConsumer.authMode).toBe('firebase');
-    expect(authContextConsumer.isLoading).toBe(false);
-  });
-
-  test('performs successful email registration, sends verification email and updates state', async () => {
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
-
-    let newUser: any;
-    await act(async () => {
-      newUser = await authContextConsumer.signUpWithEmail('engineer@solvanta.energy', 'SecurePass2026!');
-    });
-
-    expect(firebaseAuth.createUserWithEmailAndPassword).toHaveBeenCalledWith(
-      expect.anything(),
-      'engineer@solvanta.energy',
-      'SecurePass2026!'
-    );
-    expect(firebaseAuth.sendEmailVerification).toHaveBeenCalled();
-    expect(authContextConsumer.authMode).toBe('firebase');
-    expect(authContextConsumer.user?.email).toBe('engineer@solvanta.energy');
-    expect(authContextConsumer.isGuest).toBe(false);
-  });
-
-  test('performs successful email sign-in and updates state', async () => {
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
-
-    await act(async () => {
-      await authContextConsumer.signInWithEmail('operator@solvanta.energy', 'OperatorPass!');
-    });
-
-    expect(firebaseAuth.signInWithEmailAndPassword).toHaveBeenCalledWith(
-      expect.anything(),
-      'operator@solvanta.energy',
-      'OperatorPass!'
-    );
-    expect(authContextConsumer.authMode).toBe('firebase');
-    expect(authContextConsumer.user?.email).toBe('operator@solvanta.energy');
-  });
-
-  test('sends password reset email', async () => {
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
-
-    await act(async () => {
-      await authContextConsumer.sendPasswordReset('forgot@solvanta.energy');
-    });
-
-    expect(firebaseAuth.sendPasswordResetEmail).toHaveBeenCalledWith(
-      expect.anything(),
-      'forgot@solvanta.energy'
-    );
-  });
-
-  test('executes continueAsGuest and persists guest identity', async () => {
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
-
-    await act(async () => {
-      await authContextConsumer.continueAsGuest();
-    });
-
-    expect(authContextConsumer.authMode).toBe('guest');
-    expect(authContextConsumer.isGuest).toBe(true);
-    expect(authContextConsumer.guestIdentity?.isGuest).toBe(true);
-    expect(await AsyncStorage.getItem('@solvanta_auth_mode')).toBe('guest');
-  });
-
-  test('signs out and resets state to unauthenticated', async () => {
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
-
-    await act(async () => {
-      await authContextConsumer.continueAsGuest();
-    });
-    expect(authContextConsumer.isAuthenticated).toBe(true);
-
-    await act(async () => {
-      await authContextConsumer.signOut();
-    });
-
-    expect(authContextConsumer.authMode).toBe('none');
-    expect(authContextConsumer.isAuthenticated).toBe(false);
-    expect(authContextConsumer.user).toBeNull();
-    expect(authContextConsumer.guestIdentity).toBeNull();
-  });
-
-  test('signs in with native Google credential exchange', async () => {
-    mockSignInWithGoogleNative.mockResolvedValueOnce({
-      idToken: 'mock_google_id_token_xyz',
-    });
-
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
-
-    let res: any;
-    await act(async () => {
-      res = await authContextConsumer.signInWithGoogle();
-    });
-
-    expect(res.success).toBe(true);
-    expect(firebaseAuth.GoogleAuthProvider.credential).toHaveBeenCalledWith('mock_google_id_token_xyz');
-    expect(firebaseAuth.signInWithCredential).toHaveBeenCalled();
-    expect(authContextConsumer.authMode).toBe('firebase');
-    expect(authContextConsumer.user?.email).toBe('google.user@solvanta.energy');
-  });
-
-  test('handles cancelled Google sign in gracefully', async () => {
-    mockSignInWithGoogleNative.mockResolvedValueOnce({
-      cancelled: true,
-    });
-
-    await act(async () => {
-      tree = create(
-        <AuthProvider>
-          <AuthConsumer />
-        </AuthProvider>
-      );
-    });
-
-    let res: any;
-    await act(async () => {
-      res = await authContextConsumer.signInWithGoogle();
-    });
-
-    expect(res.success).toBe(false);
-    expect(res.cancelled).toBe(true);
-  });
+test('sign out revokes the backend session and clears local credentials', async () => {
+  let tree: any;
+  await act(async () => { tree = mount(); });
+  await act(async () => { await consumer.signInWithEmail('person@example.com', 'secret'); });
+  await act(async () => { await consumer.signOut(); });
+  expect(mocks.logout).toHaveBeenCalledWith('access'); expect(mocks.access).toBeNull();
+  expect(consumer.authMode).toBe('none');
+  tree.unmount();
 });

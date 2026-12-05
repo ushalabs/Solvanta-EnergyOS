@@ -3,7 +3,7 @@
  *
  * Implements an offline-first persistent guest identity that:
  * - Operates completely offline without requiring internet.
- * - Does NOT contact Firebase or create anonymous cloud accounts.
+ * - Does NOT contact the authentication server or create cloud accounts.
  * - Generates and persists a local unique identity across restarts.
  * - Can be exited voluntarily to allow explicit cloud sign-in.
  */
@@ -13,7 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const AUTH_MODE_STORAGE_KEY = '@solvanta_auth_mode';
 export const GUEST_IDENTITY_STORAGE_KEY = '@solvanta_guest_identity';
 
-export type AuthMode = 'firebase' | 'guest' | 'none';
+export type AuthMode = 'mongodb' | 'guest' | 'none';
 
 export interface GuestIdentity {
   guestId: string;
@@ -37,9 +37,12 @@ function generateLocalGuestId(): string {
 export async function getStoredAuthMode(): Promise<AuthMode> {
   try {
     const mode = await AsyncStorage.getItem(AUTH_MODE_STORAGE_KEY);
-    if (mode === 'firebase' || mode === 'guest') {
+    if (mode === 'mongodb' || mode === 'guest') {
       return mode;
     }
+    // Old Firebase sessions have no valid Solvanta API credentials. Leave guest
+    // records untouched and fail closed to the signed-out state.
+    if (mode === 'firebase') await AsyncStorage.removeItem(AUTH_MODE_STORAGE_KEY);
     return 'none';
   } catch {
     return 'none';
@@ -94,7 +97,7 @@ export async function getOrCreateGuestIdentity(): Promise<GuestIdentity> {
 }
 
 /**
- * Clear the local guest identity when switching identities or signing out.
+ * Explicitly clear guest identity only when the user requests local data deletion.
  */
 export async function clearGuestIdentity(): Promise<void> {
   try {
