@@ -38,3 +38,26 @@ test('returns safe server validation details and handles offline requests', asyn
   fetchMock.mockRejectedValue(new Error('network offline'));
   await expect(authApi.me('token')).rejects.toMatchObject({ status: 0, message: expect.stringContaining('reach Solvanta') });
 });
+
+test('a request the server never answers times out as unreachable', async () => {
+  jest.useFakeTimers();
+  const { authApi, AUTH_REQUEST_TIMEOUT_MS } = require('../src/auth/authApi');
+  fetchMock.mockImplementation((_url: string, options: any) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+  }));
+  const pending = authApi.me('access-token');
+  jest.advanceTimersByTime(AUTH_REQUEST_TIMEOUT_MS);
+  await expect(pending).rejects.toMatchObject({ status: 0 });
+  jest.useRealTimers();
+});
+
+test('release builds need an explicit server address instead of calling the phone itself', () => {
+  const { apiBase } = require('../src/auth/authApi');
+  const saved = process.env.EXPO_PUBLIC_API_BASE_URL;
+  delete process.env.EXPO_PUBLIC_API_BASE_URL;
+  expect(apiBase(false)).toBeNull();
+  expect(apiBase(true)).toMatch(/^http:\/\/.+:8000$/);
+  process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.solvanta.example/api/v1/';
+  expect(apiBase(false)).toBe('https://api.solvanta.example');
+  process.env.EXPO_PUBLIC_API_BASE_URL = saved;
+});
