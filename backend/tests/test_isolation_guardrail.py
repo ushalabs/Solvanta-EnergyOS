@@ -18,7 +18,7 @@ def test_database_isolation_guardrail():
     assert "FATAL SAFETY GUARDRAIL" in str(exc_info.value)
     assert "BACKEND_ENV must be 'test'" in str(exc_info.value)
 
-    # 2. Database URL with 'test' in username/host but targeting production DB must be rejected
+    # 2. Remote hosts are rejected before the database-name policy is evaluated.
     trick_settings = Settings(
         TEST_DATABASE_URL=None,  # Unit configuration must not inherit the runner database override.
         BACKEND_ENV="test",
@@ -28,9 +28,22 @@ def test_database_isolation_guardrail():
     with pytest.raises(RuntimeError) as exc_info:
         trick_settings.assert_test_database_isolated()
     assert "FATAL SAFETY GUARDRAIL" in str(exc_info.value)
-    assert "solvanta_production" in str(exc_info.value)
+    assert "only to local PostgreSQL databases" in str(exc_info.value)
 
-    # 3. Dedicated test DB should pass cleanly
+    # 3. A production-named database on an otherwise permitted local host is
+    # still rejected by the dedicated test-database name policy.
+    production_database_settings = Settings(
+        TEST_DATABASE_URL=None,
+        BACKEND_ENV="test",
+        POSTGRES_DB="solvanta_production",
+        DATABASE_URL="postgresql+asyncpg://test_user:test_pass@localhost:5432/solvanta_production",
+    )
+    with pytest.raises(RuntimeError) as exc_info:
+        production_database_settings.assert_test_database_isolated()
+    assert "solvanta_production" in str(exc_info.value)
+    assert "non-test database" in str(exc_info.value)
+
+    # 4. Dedicated test DB should pass cleanly
     test_settings = Settings(
         TEST_DATABASE_URL=None,  # Unit configuration must not inherit the runner database override.
         BACKEND_ENV="test",
