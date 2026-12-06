@@ -51,6 +51,24 @@ test('a request the server never answers times out as unreachable', async () => 
   jest.useRealTimers();
 });
 
+test('sign-in waits long enough for a sleeping server to wake, background checks do not', async () => {
+  jest.useFakeTimers();
+  const { authApi, AUTH_REQUEST_TIMEOUT_MS, AUTH_ACTION_TIMEOUT_MS } = require('../src/auth/authApi');
+  const aborted: string[] = [];
+  fetchMock.mockImplementation((url: string, options: any) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener('abort', () => { aborted.push(url.split('/').pop()!); reject(new Error('aborted')); });
+  }));
+  const login = authApi.login('a@b.co', 'pw').catch((e: any) => e);
+  const me = authApi.me('access').catch((e: any) => e);
+  jest.advanceTimersByTime(AUTH_REQUEST_TIMEOUT_MS);
+  await me;
+  expect(aborted).toEqual(['me']);
+  jest.advanceTimersByTime(AUTH_ACTION_TIMEOUT_MS - AUTH_REQUEST_TIMEOUT_MS);
+  expect(await login).toMatchObject({ status: 0 });
+  expect(aborted).toEqual(['me', 'login']);
+  jest.useRealTimers();
+});
+
 test('release builds need an explicit server address instead of calling the phone itself', () => {
   const { apiBase } = require('../src/auth/authApi');
   const saved = process.env.EXPO_PUBLIC_API_BASE_URL;

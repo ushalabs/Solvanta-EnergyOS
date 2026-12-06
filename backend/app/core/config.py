@@ -5,6 +5,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEV_SECRET = "solvanta-local-dev-insecure-secret-key-change-in-production-32chars"
 
+def normalize_database_url(url: str) -> str:
+    """Accept the plain PostgreSQL URLs that hosts such as Render and Neon hand out.
+
+    The app connects through SQLAlchemy's asyncpg driver, which needs the postgresql+asyncpg scheme
+    and takes ssl= where libpq URLs say sslmode=.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+asyncpg://" + url[len(prefix):]
+            break
+    return url.replace("sslmode=", "ssl=")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
@@ -63,6 +76,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_environment_and_security(self) -> "Settings":
+        self.DATABASE_URL = normalize_database_url(self.DATABASE_URL)
         if self.BACKEND_ENV == "production":
             if self.SECRET_KEY == INSECURE_DEV_SECRET or "insecure" in self.SECRET_KEY.lower():
                 raise ValueError("Insecure default SECRET_KEY is strictly forbidden in production environment.")
