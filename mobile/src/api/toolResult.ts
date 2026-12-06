@@ -146,8 +146,8 @@ export function describeResult(result: ToolResultData): Described {
     case 'get_energy_anomalies': {
       const incidents: any[] = Array.isArray(d.incidents) ? d.incidents : [];
       return { ...base, summary: incidents.length ? `${incidents.length} ${incidents.length === 1 ? 'incident' : 'incidents'} found.` : 'No incidents found',
-        items: incidents.map(i => ({ title: `${String(i?.code ?? DASH)} · ${String(i?.state ?? DASH)}`, lines: [String(i?.source ?? DASH), String(i?.possible_cause ?? DASH)] })),
-        checked: 'Authorized building records, Building configuration', inlineNotes: ['SIMULATED detector, not a physical diagnosis'] };
+        items: incidents.map(i => ({ title: `${String(i?.code ?? DASH)} · ${String(i?.state ?? DASH)}`, lines: [String(i?.possible_cause ?? DASH)] })),
+        checked: 'Authorized building records, Building configuration', inlineNotes: ['Detector result, not a physical diagnosis'] };
     }
     case 'propose_energy_plan': {
       const variants: any[] = Array.isArray(d.variants) ? d.variants : [];

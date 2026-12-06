@@ -87,7 +87,7 @@ export function SimulatedARPreview({ layout, width = 340, height = 420 }: { layo
       </Svg>
       <View style={{ position: 'absolute', top: SPACING.md, left: SPACING.md, right: SPACING.md, flexDirection: 'row', justifyContent: 'space-between' }}>
         <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, backgroundColor: t.amberTint }}>
-          <Text style={{ color: t.amberText, fontSize: 11, fontWeight: '700', letterSpacing: 0.6 }}>SIMULATED AR</Text>
+          <Text style={{ color: t.amberText, fontSize: 11, fontWeight: '700', letterSpacing: 0.6 }}>AR PREVIEW</Text>
         </View>
         <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, backgroundColor: 'rgba(0,0,0,0.55)' }}>
           <Text style={{ color: t.textPrimary, fontSize: 11, fontWeight: '600' }}>{layout.panels.length} panels</Text>

@@ -93,7 +93,7 @@ export function OperationsTools({ buildingId, onFooter, onScrollTo }: { building
       {!loading && !loadError && !primary.length && <Message tone="warning">No shortcuts are available right now.</Message>}
       {primary.map(shortcut)}
       {!loading && !runs.length && !loadError && <Message tone="warning">Save a simulation first to enable scenario shortcuts.</Message>}
-      <Label tone="secondary" caption>Tool execution only. Results use configured or SIMULATED data; tools never approve plans or control physical equipment.</Label>
+      <Label tone="secondary" caption>Tool execution only. Results use saved data; tools never approve plans or control physical equipment.</Label>
     </View>
 
     {request && info && <View testID="echo-bubble" style={{ alignSelf: 'flex-end', maxWidth: '82%', paddingVertical: 12, paddingHorizontal: 16, borderRadius: RADIUS.card, borderBottomRightRadius: 6, backgroundColor: t.lime }}><Text style={{ color: t.onLime, fontSize: 15, lineHeight: 21, fontWeight: '600' }}>{info.chip}</Text></View>}

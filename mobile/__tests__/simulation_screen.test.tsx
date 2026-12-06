@@ -195,11 +195,11 @@ describe('before a run', () => {
     expect(image()).toBeUndefined();
   });
 
-  test('everything numeric is labelled SIMULATED', async () => {
+  test('numbers are labelled as a representative day, without SIMULATED badges', async () => {
     await render();
-    expect(joined()).toMatch(/SIMULATED values for a representative day/);
-    expect(texts()).toContain('SIMULATED');
-    expect(texts()).toContain('Battery Level (Simulated)');
+    expect(joined()).toMatch(/Values for a representative day/);
+    expect(texts()).not.toContain('SIMULATED');
+    expect(texts()).toContain('Battery Level');
   });
 
   test('without equipment data the starting charge is a dash', async () => {
@@ -225,7 +225,7 @@ describe('after a run', () => {
     expect(chartLines()).toHaveLength(1);
     expect(chartLines()[0].props.stroke).toBe(darkTokens.limeMark);
     expect(joined()).toMatch(/Optimized Plan —/);
-    expect(image()!.props.accessibilityLabel).toMatch(/^Battery Level \(Simulated\), simulated\. Current Plan: starts at 80%, ends at 40%, lowest 40% at 23:45\. Optimized Plan: no data\./);
+    expect(image()!.props.accessibilityLabel).toMatch(/^Battery Level\. Current Plan: starts at 80%, ends at 40%, lowest 40% at 23:45\. Optimized Plan: no data\./);
   });
 
   test('counts appliances from the run snapshot at the start of the outage window, and says so', async () => {
@@ -411,7 +411,7 @@ describe('one primary button', () => {
 });
 
 describe('section headers', () => {
-  const sections: Array<[string, string]> = [['Telemetry', 'Simulated telemetry & incidents'], ['Automation', 'Automation notices'], ['Plans', 'Configuration alternatives & approval'], ['Resilience comparison', 'Outage resilience comparison'], ['Forecast', '24-hour baseline forecast']];
+  const sections: Array<[string, string]> = [['Telemetry', 'Telemetry & incidents'], ['Automation', 'Automation notices'], ['Plans', 'Configuration alternatives & approval'], ['Resilience comparison', 'Outage resilience comparison'], ['Forecast', '24-hour baseline forecast']];
 
   test('an open section has one title: the card inside draws no second title and no second frame', async () => {
     await render();
@@ -446,9 +446,9 @@ describe('section headers', () => {
 });
 
 describe('header and banner', () => {
-  test('keeps the SIMULATED banner and a one-line building header', async () => {
+  test('keeps the banner and a one-line building header', async () => {
     await render();
-    expect(texts()).toContain('SIMULATED • saved 15-minute energy balance');
+    expect(texts()).toContain('Saved 15-minute energy balance');
     expect(texts()).toContain('Simulation');
   });
 });

@@ -35,7 +35,7 @@ export function MCPToolResultCard({ result, described, note, action }: { result:
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: t.textPrimary, fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{d.title}</Text>
-        <Badge label={result.source} tone={simulated ? 'warning' : 'info'} />
+        {simulated ? null : <Badge label={result.source} tone="info" />}
       </View>
       {d.summary ? <Text style={{ color: t.textPrimary, fontSize: 14, lineHeight: 20 }}>{d.summary}</Text> : null}
       {d.rows.length ? <MetricGrid>{d.rows.map(r => <Metric key={r.label} label={r.label} value={r.value} />)}</MetricGrid> : null}

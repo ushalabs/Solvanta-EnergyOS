@@ -155,15 +155,15 @@ describe('describeResult: anomalies and plans', () => {
     const d = describeResult(result('get_energy_anomalies', { incidents: [], meaning: 'SIMULATED detector evidence; hypotheses are not physical diagnoses' }, { scenario_id: null, provenance: 'Authorized building records' }));
     expect(d.summary).toBe('No incidents found');
     expect(d.items).toEqual([]);
-    expect(d.inlineNotes).toEqual(['SIMULATED detector, not a physical diagnosis']);
+    expect(d.inlineNotes).toEqual(['Detector result, not a physical diagnosis']);
     expect(d.checked).toBe('Authorized building records, Building configuration');
     expect(d.empty).toBeUndefined();
   });
   test('incidents are listed under the same note', () => {
     const d = describeResult(result('get_energy_anomalies', { incidents: [{ code: 'PV_DROPOUT', state: 'OPEN', source: 'SIMULATED', possible_cause: 'Inverter offline' }] }));
     expect(d.summary).toBe('1 incident found.');
-    expect(d.items).toEqual([{ title: 'PV_DROPOUT · OPEN', lines: ['SIMULATED', 'Inverter offline'] }]);
-    expect(d.inlineNotes).toEqual(['SIMULATED detector, not a physical diagnosis']);
+    expect(d.items).toEqual([{ title: 'PV_DROPOUT · OPEN', lines: ['Inverter offline'] }]);
+    expect(d.inlineNotes).toEqual(['Detector result, not a physical diagnosis']);
   });
   test('a plan proposal says it waits for human review and tabulates the variants', () => {
     const d = describeResult(result('propose_energy_plan', { state: 'PENDING_APPROVAL', revision: 2, variants: [{ name: 'Current configuration', summary, tradeoff: ['Existing equipment assumptions retained'] }] }));

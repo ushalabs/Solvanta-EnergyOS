@@ -1,3 +1,4 @@
+import { sourceLabel } from '../../src/api/sourceLabel';
 import React, { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { router } from 'expo-router';
@@ -7,7 +8,7 @@ import { SolvantaScreen } from '../../src/components/SolvantaScreen';
 import { WeatherCard } from '../../src/components/WeatherCard';
 import { EnergyFlowSvg } from '../../src/components/EnergyFlowSvg';
 import { EnergyBarChart } from '../../src/components/EnergyBarChart';
-import { Badge, Card, CardHeader, Label, Metric, MetricGrid, ScreenHeader, IconButton, ChipGroup, Tile, BuildingPicker, useBuildings } from '../../src/components/TwinControls';
+import { Card, CardHeader, Label, Metric, MetricGrid, ScreenHeader, IconButton, ChipGroup, Tile, BuildingPicker, useBuildings } from '../../src/components/TwinControls';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { api, EquipmentSummary } from '../../src/api/client';
 import { EnergyRun } from '../../src/api/simulation';
@@ -118,20 +119,18 @@ export default function Overview() {
     </EnergyFlowSvg>
 
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginBottom: 4 }}>
-      <Badge label="SIMULATED" tone="warning" />
       <View style={{ flex: 1 }}><Label tone="secondary" caption>{nodes && run ? `Saved run ${run.id.slice(0, 8)} at ${clockLabel(nodes.minute)} on a representative day. Not live readings.` : message}</Label></View>
     </View>
 
     <EnergyBarChart
       title="Estimated generation"
       subtitle="Hourly PV estimate, representative day"
-      badge="SIMULATED"
       headline={pv ? pv.daily_energy_kwh.toFixed(1) : '—'}
       headlineUnit="kWh per day"
       data={pv ? pv.timeline.map(p => ({ day: String(p.hour), kwh: p.energy_kwh })) : []}
       axisLabels={['00:00', '06:00', '12:00', '18:00', '24:00']}
       emptyText={pvNote || (building.id ? 'Loading the PV estimate…' : 'Choose a building to see the PV estimate.')}
-      caption={pv ? `Not today's measured output. ${pv.source}` : undefined}
+      caption={pv ? `Not today's measured output. ${sourceLabel(pv.source)}` : undefined}
       a11yLabel={pv ? `Estimated generation by hour for a representative day, ${pv.daily_energy_kwh.toFixed(1)} kWh in total. Simulated, not measured.` : undefined}
     />
 
@@ -146,6 +145,6 @@ export default function Overview() {
     </ChipGroup>
 
     {equipment && <Card><CardHeader title="Configured system" subtitle="From saved building equipment" /><MetricGrid><Metric label="Installed PV" value={equipment.solar.pv_capacity_kwp} unit="kWp" /><Metric label="Inverter" value={equipment.inverter.rating_kw} unit="kW" /><Metric label="Battery" value={equipment.battery.nominal_capacity_kwh} unit="kWh" /><Metric label="Initial SoC" value={equipment.battery.initial_soc_pct} unit="%" /><Metric label="Grid import limit" value={equipment.grid.import_limit_kw} unit="kW" /></MetricGrid></Card>}
-    {summary && <Card><CardHeader title="Latest saved simulation" subtitle="Simulated energy over the run" badge="SIMULATED" /><MetricGrid><Metric label="Requested" value={summary.load_kwh.toFixed(2)} unit="kWh" /><Metric label="PV" value={summary.pv_kwh.toFixed(2)} unit="kWh" tone="accent" /><Metric label="Unmet" value={summary.unmet_kwh.toFixed(2)} unit="kWh" tone={summary.unmet_kwh > 0 ? 'warning' : 'primary'} /><Metric label="Critical unmet" value={summary.unserved_critical_kwh.toFixed(2)} unit="kWh" tone={summary.unserved_critical_kwh > 0 ? 'danger' : 'success'} /><Metric label="Final battery" value={summary.final_soc_pct.toFixed(1)} unit="%" /></MetricGrid></Card>}
+    {summary && <Card><CardHeader title="Latest saved simulation" subtitle="Simulated energy over the run" /><MetricGrid><Metric label="Requested" value={summary.load_kwh.toFixed(2)} unit="kWh" /><Metric label="PV" value={summary.pv_kwh.toFixed(2)} unit="kWh" tone="accent" /><Metric label="Unmet" value={summary.unmet_kwh.toFixed(2)} unit="kWh" tone={summary.unmet_kwh > 0 ? 'warning' : 'primary'} /><Metric label="Critical unmet" value={summary.unserved_critical_kwh.toFixed(2)} unit="kWh" tone={summary.unserved_critical_kwh > 0 ? 'danger' : 'success'} /><Metric label="Final battery" value={summary.final_soc_pct.toFixed(1)} unit="%" /></MetricGrid></Card>}
   </SolvantaScreen>;
 }

@@ -34,9 +34,6 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
             ✦ RECOMMENDED RESILIENCE PLAN
           </Text>
         </View>
-        <Text style={[styles.provenance, { color: tokens.textMuted }]}>
-          SIMULATED
-        </Text>
       </View>
 
       <Text style={[styles.title, { color: tokens.textPrimary }]}>

@@ -214,7 +214,7 @@ describe('node cards', () => {
     expect(nodeValue('Battery')).toContain('61%');
     expect(nodeValue('Home')).toContain('2.90');
     expect(nodeCard('Solar').props.accessibilityLabel).toBe('Solar: 4.20 kW, simulated at 12:00');
-    expect(texts()).toContain('SIMULATED');
+    expect(texts()).not.toContain('SIMULATED');
     expect(texts().join(' ')).toContain('Saved run abcdef12 at 12:00 on a representative day. Not live readings.');
     expect(texts().join(' ')).not.toMatch(/\bLIVE\b/);
   });
@@ -384,7 +384,7 @@ describe('generation chart', () => {
     expect(texts()).toContain('Estimated generation');
     expect(texts()).toContain('Hourly PV estimate, representative day');
     expect(texts().join(' ')).toContain('68.6 kWh per day');
-    expect(texts().join(' ')).toContain("Not today's measured output. SIMULATED fixed equinox irradiance");
+    expect(texts().join(' ')).toContain("Not today's measured output. Fixed equinox irradiance");
     expect(texts().some(t => /^[+-]\d+(\.\d+)?%$/.test(t.trim()))).toBe(false);
     expect(texts().join(' ')).not.toMatch(/Today's Generation/);
   });

@@ -1,3 +1,4 @@
+import { sourceLabel } from '../../src/api/sourceLabel';
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
@@ -81,7 +82,7 @@ function SimulationWorkspace({ picker }: { picker: ReturnType<typeof useBuilding
   ];
   const footer = <Action title="Run Simulation" label="Run & Save Simulation" disabled={busy || !building.id} loading={busy} icon={<Play size={18} color={busy || !building.id ? t.textSecondary : t.onLime} />} onPress={execute} />;
 
-  return <SolvantaScreen banner="SIMULATED • saved 15-minute energy balance" footer={footer}>
+  return <SolvantaScreen banner="Saved 15-minute energy balance" footer={footer}>
     <BuildingHeader title="Simulation" building={picker} />
     <PillSegmentedControl a11yLabel="Scenario" selectedId={scenario} onSelect={id => setScenario(id as Scenario)} options={[{ id: 'normal', label: 'Normal' }, { id: 'outage', label: 'Outage' }, { id: 'custom', label: 'Custom' }]} />
     <Card>
@@ -94,11 +95,11 @@ function SimulationWorkspace({ picker }: { picker: ReturnType<typeof useBuilding
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit outage times" activeOpacity={0.8} onPress={() => setScenario('custom')} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surfaceElevated }}><Pencil size={16} color={t.textSecondary} /></TouchableOpacity>
       </View>
       <MetricGrid>{stats.map(s => <Metric key={s.label} compact label={s.label} value={s.value} unit={s.unit} />)}</MetricGrid>
-      <Label tone="secondary" caption>SIMULATED values for a representative day. PV and load cover 24 hours, not only the outage.</Label>
+      <Label tone="secondary" caption>Values for a representative day. PV and load cover 24 hours, not only the outage.</Label>
       {scenario === 'custom' && <Field label="Outages: minute ranges (0–1440), separated by commas" value={customText} onChange={setCustomText} hint="Example: 480-600 means 08:00–10:00. Blank means grid available all day." />}
       <Toggle label="Use configured generator" value={generator} onValueChange={setGenerator} />
     </Card>
-    <LineChart title="Battery Level (Simulated)" badge="SIMULATED" xDomain={[0, 1440]} yDomain={[0, 100]}
+    <LineChart title="Battery Level" xDomain={[0, 1440]} yDomain={[0, 100]}
       xTicks={[0, 360, 720, 1080, 1440].map(m => ({ value: m, label: clock(m) }))} yTicks={[0, 50, 100].map(v => ({ value: v, label: `${v}%` }))}
       series={[{ id: 'current', label: 'Current Plan', tone: 'lime', area: true, points: current }, { id: 'optimized', label: 'Optimized Plan', tone: 'cyan', points: optimized }]}
       bands={(ranges ?? []).map(r => ({ from: r.start_min, to: r.end_min }))} bandLabel="Outage" note={chartNote} caption={chartNote}
@@ -112,7 +113,7 @@ function SimulationWorkspace({ picker }: { picker: ReturnType<typeof useBuilding
     <Message>{message}</Message>
 
     {run && p && <Collapsible title="Run details" subtitle="Totals and the interval stepper" icon={<ListChecks size={18} color={t.limeText} />}>
-      <Card><CardHeader title="Simulation result" subtitle={`Run ${run.id.slice(0, 8)} · ${run.snapshot.pv.source}`} />
+      <Card><CardHeader title="Simulation result" subtitle={`Run ${run.id.slice(0, 8)} · ${sourceLabel(run.snapshot.pv.source)}`} />
         <MetricGrid><Metric label="Requested" value={run.result.summary.load_kwh.toFixed(2)} unit="kWh" /><Metric label="Unmet" value={run.result.summary.unmet_kwh.toFixed(2)} unit="kWh" tone={run.result.summary.unmet_kwh > 0 ? 'warning' : 'primary'} /><Metric label="Critical unmet" value={run.result.summary.unserved_critical_kwh.toFixed(2)} unit="kWh" tone={run.result.summary.unserved_critical_kwh > 0 ? 'danger' : 'success'} /><Metric label="Grid import" value={run.result.summary.grid_import_kwh.toFixed(2)} unit="kWh" /><Metric label="Generator fuel" value={run.result.summary.generator_fuel_l.toFixed(2)} unit="L" /><Metric label="Curtailed" value={run.result.summary.curtailed_kwh.toFixed(2)} unit="kWh" /></MetricGrid>
         <SocGauge socPct={p.soc_pct} caption={`Battery · ${p.battery_end_kwh.toFixed(3)} kWh`} />
         <Label strong>Interval {step + 1}/96 · {Math.floor(p.minute / 60).toString().padStart(2, '0')}:{(p.minute % 60).toString().padStart(2, '0')} · Grid {p.grid_available ? 'available' : 'outage'}</Label>

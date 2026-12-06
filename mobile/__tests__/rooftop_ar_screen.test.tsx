@@ -114,7 +114,7 @@ describe('capability', () => {
     expect(getRoof).toHaveBeenCalledWith('/buildings/b1/roof');
     expect(tree.root.findAll(n => n.props.testID === 'simulated-ar-preview' && (n.type as any) === 'View')).toHaveLength(1);
     expect(tree.root.findAll(n => n.props.testID === 'ar-panel' && (n.type as any) === 'Polygon')).toHaveLength(2);
-    expect(texts()).toMatch(/SIMULATED AR/);
+    expect(texts()).toMatch(/AR PREVIEW/);
     expect(mockCheck).not.toHaveBeenCalled();
     expect(mockRequest).not.toHaveBeenCalled();
     expect(arView()).toBeUndefined();

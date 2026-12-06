@@ -411,10 +411,10 @@ export default function SettingsScreen() {
               <Database size={16} color={tokens.amberText} style={{ marginRight: 8 }} />
               <Text style={[styles.infoLabel, { color: tokens.textSecondary }]}>Data Mode</Text>
             </View>
-            <Text style={[styles.infoVal, { color: tokens.amberText }]}>SIMULATED (FYP-I)</Text>
+            <Text style={[styles.infoVal, { color: tokens.amberText }]}>ON DEVICE</Text>
           </View>
           <Text style={[styles.noticeText, { color: tokens.textSecondary }]}>
-            Building and appliance records are saved through the authenticated API. Energy runs and telemetry observations are explicitly simulated. Physical inverter integration and electrical controls remain outside this prototype.
+            Buildings, appliances, energy runs and telemetry are stored on this device. Physical inverter integration and electrical controls remain outside this prototype.
           </Text>
         </View>
 

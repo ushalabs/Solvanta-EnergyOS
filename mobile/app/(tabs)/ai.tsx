@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { AlertTriangle } from 'lucide-react-native';
 import { SolvantaScreen } from '../../src/components/SolvantaScreen';
-import { Card, Label, Message, Badge, Action, BuildingHeader, useBuildings } from '../../src/components/TwinControls';
+import { Card, Label, Message, Action, BuildingHeader, useBuildings } from '../../src/components/TwinControls';
 import { Collapsible } from '../../src/components/Collapsible';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { api } from '../../src/api/client';
@@ -26,9 +26,9 @@ export default function Operations() {
   return <SolvantaScreen banner="GUIDED SHORTCUTS • no language model is connected" footer={quickRow} scrollRef={scroll}>
     <BuildingHeader title="Solvanta AI" building={building} />
     {building.id && <OperationsTools key={building.id} buildingId={building.id} onFooter={setQuickRow} onScrollTo={y => scroll.current?.scrollTo?.({ y, animated: true })} />}
-    <Collapsible title="Incidents" subtitle="SIMULATED source until real data exists" icon={<AlertTriangle size={18} color={t.limeText} />}>
+    <Collapsible title="Incidents" icon={<AlertTriangle size={18} color={t.limeText} />}>
       {!!status && <Message>{status}</Message>}
-      {incidents.map(i => <Card nested key={i.id}><Badge label={i.source} tone="warning" /><Label strong>{i.code} · {i.state}</Label><Label tone="secondary" caption>{i.possible_cause}</Label></Card>)}
+      {incidents.map(i => <Card nested key={i.id}><Label strong>{i.code} · {i.state}</Label><Label tone="secondary" caption>{i.possible_cause}</Label></Card>)}
       <Action title="Open Simulation & Plan Review" variant="secondary" onPress={() => router.push('/simulation')} />
     </Collapsible>
   </SolvantaScreen>;
