@@ -598,7 +598,7 @@ export class LocalApi {
     if (name === 'get_building_profile') {
       data = equipmentSummary(await this.building(buildingId));
     } else if (name === 'get_energy_anomalies') {
-      data = { incidents: await this.incidentViews(buildingId), meaning: 'SIMULATED detector evidence; hypotheses are not physical diagnoses' };
+      data = { incidents: await this.incidentViews(buildingId), meaning: 'Detector evidence; hypotheses are not physical diagnoses' };
     } else {
       const snapshot: Snapshot = parse(run!.snapshot);
       const options = snapshot.options;

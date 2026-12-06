@@ -80,7 +80,7 @@ export class PythonRandom {
 export type Sample = { minute: number; pv_kw: number; load_kw: number; soc_pct: number };
 export type Fixture = 'none' | 'pv_dropout' | 'battery_drain' | 'load_spike';
 export const FIXTURES: Fixture[] = ['none', 'pv_dropout', 'battery_drain', 'load_spike'];
-export const TELEMETRY_SOURCE = 'SIMULATED synthetic observations from saved energy trace';
+export const TELEMETRY_SOURCE = 'Synthetic observations from saved energy trace';
 
 export function simulatedSamples(result: SimulationResult, fixture: string = 'none', seed = 14): Sample[] {
   const rng = new PythonRandom(seed);

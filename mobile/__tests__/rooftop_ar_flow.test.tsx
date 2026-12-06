@@ -460,7 +460,7 @@ describe('Rooftop layout', () => {
     const preview = tree.root.findAll(n => n.props.testID === 'simulated-ar-preview' && (n.type as any) === 'View');
     expect(preview).toHaveLength(1);
     expect(preview[0].findAll(n => n.props.testID === 'ar-panel' && (n.type as any) === 'Polygon')).toHaveLength(savedRoof.layout.panels.length);
-    expect(texts()).toMatch(/SIMULATED AR/);
+    expect(texts()).toMatch(/AR PREVIEW/);
   });
 
   test('Roof area sits in Advanced and is not repeated in a second stats block', async () => {
@@ -488,10 +488,11 @@ describe('Rooftop layout', () => {
     expect(row.findAll(n => (n.type as any) === 'Icon').length).toBe(0);
   });
 
-  test('stats show dashes and the estimate is labelled simulated when nothing is known', async () => {
+  test('stats show dashes and the estimate is labelled a representative day when nothing is known', async () => {
     await render();
     expect(texts()).toMatch(/Usable Area \| —|USABLE AREA/i);
-    expect(texts()).toMatch(/SIMULATED/);
+    expect(texts()).toMatch(/Est\. Daily is for a representative day/);
+    expect(texts()).not.toMatch(/SIMULATED/);
     expect(texts()).toMatch(/Panel Type \| — \| Tilt Angle \| — \| Orientation \| —/);
   });
 
@@ -882,13 +883,13 @@ describe('Panel Configuration selectors', () => {
     expect(texts()).toMatch(/Usable Area \| 30\.0/);
   });
 
-  test('the Est. Daily tile has a short label so the three tiles line up, and the SIMULATED label sits just under them', async () => {
+  test('the Est. Daily tile has a short label so the three tiles line up, and the representative-day note sits just under them', async () => {
     withPv();
     await renderPreview();
     const labels = tree.root.findAll(n => (n.type as any) === 'Text').map(n => [n.props.children].flat(Infinity).join(''));
     expect(labels).toContain('Est. Daily');
     expect(labels).not.toContain('Est. Daily (SIMULATED)');
-    const note = labels.findIndex(t => /Est\. Daily is SIMULATED/.test(t));
+    const note = labels.findIndex(t => /Est\. Daily is for a representative day/.test(t));
     expect(note).toBeGreaterThan(labels.indexOf('Est. Daily'));
     expect(note).toBeLessThan(labels.indexOf('Panel Configuration'));
   });

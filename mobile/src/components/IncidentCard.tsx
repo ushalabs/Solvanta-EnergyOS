@@ -37,7 +37,7 @@ export const IncidentCard: React.FC<IncidentCardProps> = ({
       <View style={styles.header}>
         <View style={[styles.badge, { backgroundColor: 'rgba(249, 188, 70, 0.15)' }]}>
           <Text style={[styles.badgeText, { color }]}>
-            {severity.toUpperCase()} ALERT • SIMULATED
+            {severity.toUpperCase()} ALERT
           </Text>
         </View>
         <Text style={[styles.time, { color: tokens.textMuted }]}>

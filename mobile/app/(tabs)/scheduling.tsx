@@ -59,7 +59,7 @@ function SchedulingWorkspace({ picker }: { picker: ReturnType<typeof useBuilding
   ];
   const footer = <Action title="Solve Schedule" label="Solve & Save Schedule" disabled={busy || !building.id} loading={busy} icon={<CalendarClock size={18} color={busy || !building.id ? t.textSecondary : t.onLime} />} onPress={run} />;
 
-  return <SolvantaScreen banner="SIMULATED • Constraint-aware appliance scheduling" footer={footer}>
+  return <SolvantaScreen banner="Constraint-aware appliance scheduling" footer={footer}>
     <BuildingHeader title="Scheduling" building={picker} onBack={() => router.replace('/simulation')} backLabel="Back to Simulation" />
     <PillSegmentedControl a11yLabel="Scenario" selectedId={scenario} onSelect={id => setScenario(id as Scenario)} options={[{ id: 'normal', label: 'Normal' }, { id: 'outage', label: 'Outage' }, { id: 'custom', label: 'Custom' }]} />
     {scenario === 'custom' && <View style={{ gap: SPACING.sm }}>
@@ -71,11 +71,11 @@ function SchedulingWorkspace({ picker }: { picker: ReturnType<typeof useBuilding
     </View>}
     <Label tone="secondary" caption>{outageText} Uses PV plus available grid. Battery and generator support are reserved for resilience optimization. All selected appliances must finish; fixed loads remain at their earliest start.</Label>
 
-    <ScheduleTimeline title="24-HOUR SCHEDULE TIMELINE" sourceTag="SIMULATED" lanes={lanes} bands={(ranges ?? []).map(r => ({ from: r.start_min, to: r.end_min }))}
+    <ScheduleTimeline title="24-HOUR SCHEDULE TIMELINE" lanes={lanes} bands={(ranges ?? []).map(r => ({ from: r.start_min, to: r.end_min }))}
       legend={[{ tone: 'solar', label: 'Solar (estimated)' }, { tone: 'grid', label: 'Grid' }, { tone: 'appliance', label: 'Appliance' }, ...(ranges && ranges.length ? [{ tone: 'outage' as const, label: 'Outage' }] : [])]} />
 
     {headline.ready
-      ? <NeonHeroCard icon={<CalendarClock size={22} color={t.limeBright} />} badgeText="SIMULATED" title={headline.title} subtitle={headline.subtitle}>
+      ? <NeonHeroCard icon={<CalendarClock size={22} color={t.limeBright} />} title={headline.title} subtitle={headline.subtitle}>
           {result!.id ? <Text style={{ color: t.onLime, fontSize: 11, lineHeight: 15, marginTop: 6 }}>Saved run {result!.id.slice(0, 8)}</Text> : null}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${how ? 'Hide' : 'Show'} how this was scheduled`} accessibilityState={{ expanded: how }} activeOpacity={0.8} onPress={() => setHow(!how)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 4 }}>
             <Text style={{ color: t.onLime, fontSize: 13, lineHeight: 18, fontWeight: '700' }}>How this was scheduled</Text>

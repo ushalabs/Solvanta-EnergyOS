@@ -355,7 +355,7 @@ describe('result cards', () => {
     await render();
     await press(CHIPS.anomalies);
     const card = byId('request-done')[0];
-    expect(texts(card)).toEqual(expect.arrayContaining(['No incidents found', 'SIMULATED detector, not a physical diagnosis', 'Checked: Authorized building records, Building configuration']));
+    expect(texts(card)).toEqual(expect.arrayContaining(['No incidents found', 'Detector result, not a physical diagnosis', 'Checked: Authorized building records, Building configuration']));
     expect(byId('result-item')).toHaveLength(0);
     expect(texts(card)).not.toContain('No incidents found.');
   });
@@ -364,8 +364,8 @@ describe('result cards', () => {
     post.mockResolvedValueOnce({ ...toolResult('get_energy_anomalies', { incidents }), scenario_id: null });
     await render();
     await press(CHIPS.anomalies);
-    expect(texts(byId('result-item')[0])).toEqual(['PV_DROPOUT · OPEN', 'SIMULATED', 'Inverter offline']);
-    expect(joined()).toMatch(/SIMULATED detector, not a physical diagnosis/);
+    expect(texts(byId('result-item')[0])).toEqual(['PV_DROPOUT · OPEN', 'Inverter offline']);
+    expect(joined()).toMatch(/Detector result, not a physical diagnosis/);
   });
 
   test('tools that save something say so inside the card', async () => {
