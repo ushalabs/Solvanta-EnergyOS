@@ -26,8 +26,10 @@ export interface RegisterResponse extends SolvantaUser {
   verification_email_sent: boolean;
 }
 
-/** How long an account request may take before the app treats the server as unreachable. */
+/** How long a background account check (launch, token refresh, sign-out) may take before the app treats the server as unreachable. */
 export const AUTH_REQUEST_TIMEOUT_MS = 10_000;
+/** Actions the user waits on (sign in, register, email links) get longer: a sleeping free-tier server takes up to a minute to wake. */
+export const AUTH_ACTION_TIMEOUT_MS = 60_000;
 export const SERVER_NOT_CONFIGURED = 'This build has no Solvanta server address. Set EXPO_PUBLIC_API_BASE_URL when building the app.';
 
 /** Server origin, or null for a release build without EXPO_PUBLIC_API_BASE_URL (it would only reach the phone itself). */
@@ -50,7 +52,7 @@ export class AuthApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}, accessToken?: string): Promise<T> {
+async function request<T>(path: string, options: RequestInit = {}, accessToken?: string, timeoutMs = AUTH_REQUEST_TIMEOUT_MS): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body instanceof URLSearchParams) headers.set('Content-Type', 'application/x-www-form-urlencoded');
   else if (options.body) headers.set('Content-Type', 'application/json');
@@ -58,7 +60,7 @@ async function request<T>(path: string, options: RequestInit = {}, accessToken?:
   const base = apiBase();
   if (!base) throw new AuthApiError(0, SERVER_NOT_CONFIGURED);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   try {
     response = await fetch(`${base}/api/v1/auth${path}`, { ...options, headers, signal: controller.signal });
@@ -80,14 +82,14 @@ export const authApi = {
     return request<RegisterResponse>('/register', {
       method: 'POST',
       body: JSON.stringify({ full_name: fullName, email: email.trim().toLowerCase(), password }),
-    });
+    }, undefined, AUTH_ACTION_TIMEOUT_MS);
   },
   login(email: string, password: string) {
     const form = new URLSearchParams({ username: email.trim().toLowerCase(), password });
-    return request<TokenResponse>('/login', { method: 'POST', body: form });
+    return request<TokenResponse>('/login', { method: 'POST', body: form }, undefined, AUTH_ACTION_TIMEOUT_MS);
   },
   google(idToken: string) {
-    return request<TokenResponse>('/google', { method: 'POST', body: JSON.stringify({ id_token: idToken }) });
+    return request<TokenResponse>('/google', { method: 'POST', body: JSON.stringify({ id_token: idToken }) }, undefined, AUTH_ACTION_TIMEOUT_MS);
   },
   me(accessToken: string) {
     return request<SolvantaUser>('/me', {}, accessToken);
@@ -99,22 +101,22 @@ export const authApi = {
     return request<{ message: string }>('/logout', { method: 'POST' }, accessToken);
   },
   resendVerification(accessToken: string) {
-    return request<{ message: string }>('/verification-email', { method: 'POST' }, accessToken);
+    return request<{ message: string }>('/verification-email', { method: 'POST' }, accessToken, AUTH_ACTION_TIMEOUT_MS);
   },
   forgotPassword(email: string) {
     return request<{ message: string }>('/forgot-password', {
       method: 'POST', body: JSON.stringify({ email: email.trim().toLowerCase() }),
-    });
+    }, undefined, AUTH_ACTION_TIMEOUT_MS);
   },
   verifyEmail(token: string) {
     return request<{ message: string; email_verified: boolean }>('/verify-email', {
       method: 'POST', body: JSON.stringify({ token }),
-    });
+    }, undefined, AUTH_ACTION_TIMEOUT_MS);
   },
   resetPassword(token: string, newPassword: string) {
     return request<{ message: string }>('/reset-password', {
       method: 'POST', body: JSON.stringify({ token, new_password: newPassword }),
-    });
+    }, undefined, AUTH_ACTION_TIMEOUT_MS);
   },
 };
 
