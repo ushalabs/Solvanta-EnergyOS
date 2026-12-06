@@ -16,7 +16,12 @@ export const AUTH_MODE_STORAGE_KEY = '@solvanta_auth_mode';
  * Guest mode is a testing aid: on in development builds, off in release builds, where an account is required.
  * To remove guest mode entirely, set this to false (or delete it and the code paths that check it).
  */
-export const GUEST_MODE_ENABLED: boolean = typeof __DEV__ === 'undefined' || __DEV__;
+/**
+ * Guest-only test builds: built with EXPO_PUBLIC_GUEST_ONLY_BUILD=1, they open straight into guest mode and never
+ * show sign-in or contact the account server. For handing out APKs to testers; normal builds are unaffected.
+ */
+export const GUEST_ONLY_BUILD: boolean = process.env.EXPO_PUBLIC_GUEST_ONLY_BUILD === '1';
+export const GUEST_MODE_ENABLED: boolean = GUEST_ONLY_BUILD || typeof __DEV__ === 'undefined' || __DEV__;
 export const GUEST_IDENTITY_STORAGE_KEY = '@solvanta_guest_identity';
 
 export type AuthMode = 'mongodb' | 'guest' | 'none';
@@ -42,6 +47,7 @@ function generateLocalGuestId(): string {
  */
 export async function getStoredAuthMode(): Promise<AuthMode> {
   try {
+    if (GUEST_ONLY_BUILD) return 'guest';
     const mode = await AsyncStorage.getItem(AUTH_MODE_STORAGE_KEY);
     if (mode === 'mongodb') return mode;
     // A guest session from a development build does not carry over into a build without guest mode.

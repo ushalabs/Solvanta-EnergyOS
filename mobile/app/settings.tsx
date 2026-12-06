@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { GUEST_ONLY_BUILD } from '../src/auth/guestMode';
 import { APP_RUNTIME } from '../src/config/runtime';
 import {
   StyleSheet,
@@ -273,7 +274,8 @@ export default function SettingsScreen() {
 
               <View style={[styles.divider, { backgroundColor: tokens.divider }]} />
 
-              <View style={styles.guestBtnGroup}>
+              {/* Guest-only test builds have no accounts, so there is nothing to sign in to or exit to. */}
+              {!GUEST_ONLY_BUILD && <View style={styles.guestBtnGroup}>
                 <TouchableOpacity
                   accessibilityRole="button"
                   style={[styles.linkAccountBtn, { backgroundColor: tokens.lime }]}
@@ -297,7 +299,7 @@ export default function SettingsScreen() {
                     Exit Guest Session
                   </Text>
                 </TouchableOpacity>
-              </View>
+              </View>}
             </>
           ) : (
             <View style={styles.profileHeader}>
