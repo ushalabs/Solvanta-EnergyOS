@@ -1,8 +1,9 @@
 # Deploying the account API on Render
 
 The mobile app keeps all building and energy data on the phone. The server is only needed for accounts:
-sign up, sign in, email verification, password reset and Google sign-in. It runs on Render's free tier
-from [`render.yaml`](../render.yaml).
+sign up, sign in, email verification, password reset and Google sign-in. The Render Blueprint starts
+`app.account_main:app`, which uses MongoDB Atlas for accounts, sessions, verification and recovery.
+The full API in `app.main:app` still serves legacy energy and organization workflows with PostgreSQL.
 
 ## 1. MongoDB Atlas (accounts and sessions)
 
@@ -32,10 +33,16 @@ Without this step the API still works, but no verification or reset emails are s
    | `SMTP_FROM_EMAIL` | the verified sender address |
    | `GOOGLE_OAUTH_CLIENT_ID` | leave blank unless Google sign-in is set up |
 
-3. **Apply**. Render creates the PostgreSQL database and the `solvanta-api` web service, generates the
-   secret keys, runs the migrations and starts the API.
-4. When the deploy is live, open `https://<your-service>.onrender.com/health`. It should return
-   `"status":"ok"` and `"environment":"production"`.
+3. **Apply**. Render creates the `solvanta-api` web service, generates the secret keys and starts the API.
+4. When the deploy is live, check `https://<your-service>.onrender.com/ready`. It should return
+   `{"ready":true,"database":"connected"}`. Check sign-in, session refresh and password reset using a test account.
+
+### Updating an existing deployment
+
+Keep the existing service URL, `MONGODB_URL`, `MONGODB_DATABASE` and `JWT_SECRET_KEY` to preserve users
+and sessions. Deploy the account entry point to the existing service. Back up any PostgreSQL legacy
+projects and check for integrations still using the old energy endpoints before retiring their database.
+Existing organization IDs still appear in account profiles. Creating a new organization is a legacy API operation.
 
 ## 4. Build the app against it
 
@@ -50,7 +57,4 @@ Release builds have no fallback address and hide guest mode, so without this val
 ## Free-tier limits
 
 - The web service sleeps after 15 minutes without traffic. The first request after that takes up to
-  a minute, and the app's 10-second account timeout can fail it once; tap again.
-- Render's free PostgreSQL database expires 30 days after creation. Before then, upgrade it, or create a
-  free database at <https://neon.tech> and set its connection string as `DATABASE_URL` (plain
-  `postgresql://` URLs and `sslmode=require` are accepted).
+  a minute. Interactive sign-in waits up to 60 seconds and background account checks wait up to 10 seconds.

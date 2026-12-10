@@ -49,7 +49,7 @@ Describe the building: solar array, inverter, battery, grid connection and an op
 Trace the roof on a top-down photo, calibrate it with one measured distance, mark obstacles, and let Solvanta place panels with setbacks. The saved layout gives a PV capacity and an hour-by-hour generation estimate. **Preview in AR** places the saved layout on a real surface through ARCore.
 
 ### Solar sizing from an electricity bill
-Photograph a Pakistani electricity bill. The phone reads the monthly *Units* history with on-device text recognition (the image never leaves the device). It then suggests an array size for your city's solar yield.
+Choose a PDF bill or photograph a Pakistani electricity bill. The Android app reads the monthly *Units* history on the phone, then suggests solar array sizes for 50%, 75%, and 100% of annual usage based on your city's solar yield.
 
 ### Outage simulation & shortage forecast
 Simulate a day in 15-minute steps: how solar, battery, grid and generator serve demand through the outages you set. See battery charge, unmet demand and shortages of critical loads, plus a next-day projection.
@@ -107,6 +107,6 @@ AR needs a real ARM phone with ARCore: ViroReact ships its renderer only for ARM
 
 ## Status
 
-The full workflow runs on the device. Next: user testing on phones, the remaining visual polish, and removing the retired Python backend from the repository. Energy figures are simulated estimates for planning, not engineering sign-off.
+The planning workflow runs on the device. The hosted account service uses FastAPI and MongoDB. The legacy Python energy API remains available for local reference and integrations. Energy figures are simulated estimates for planning, not engineering sign-off.
 
 [Product status](docs/STATUS.md) · [Architecture](docs/ARCHITECTURE.md)

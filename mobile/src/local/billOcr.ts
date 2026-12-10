@@ -1,8 +1,8 @@
-// Reads monthly units from a photo or screenshot of an electricity bill, on the device (Google ML Kit text recognition).
+// Reads monthly bill units on the device using Google ML Kit.
 import { readTable, wordsFromElements, type OcrElement } from './engines/billHistory';
 
 export const OCR_UNAVAILABLE = 'Reading a bill needs an updated app build. Enter the units below instead.';
-export const PDF_NOT_SUPPORTED = 'PDF bills cannot be read on the device yet. Upload a screenshot or photo of the Month / Units table instead.';
+export const PDF_UNAVAILABLE = 'PDF reading needs an updated Android build. Choose a photo or screenshot instead.';
 
 export class BillReadError extends Error {
   constructor(message: string) {
@@ -23,11 +23,37 @@ function recognizer(): Recognizer {
   }
 }
 
+export function isPdfBill(asset: { name?: string | null; mimeType?: string | null }) {
+  return asset.mimeType === 'application/pdf' || !!asset.name?.toLowerCase().endsWith('.pdf');
+}
+
+async function readPdf(uri: string) {
+  const { requireOptionalNativeModule } = require('expo') as typeof import('expo');
+  const reader = requireOptionalNativeModule<{ recognizePages(uri: string): Promise<OcrElement[][]> }>('SolvantaBillPdf');
+  if (!reader) throw new BillReadError(PDF_UNAVAILABLE);
+  let pages;
+  try {
+    pages = await reader.recognizePages(uri);
+  } catch {
+    throw new BillReadError('Choose a readable PDF with up to 3 pages and no password, or try a photo of the usage table.');
+  }
+  let best: Record<string, number> = {};
+  for (const elements of pages) {
+    const readings = readTable(wordsFromElements(elements));
+    if (Object.keys(readings).length > Object.keys(best).length) best = readings;
+  }
+  return best;
+}
+
 export async function readBillOnDevice(asset: { uri: string; name?: string | null; mimeType?: string | null }) {
-  if (asset.mimeType === 'application/pdf' || asset.name?.toLowerCase().endsWith('.pdf')) throw new BillReadError(PDF_NOT_SUPPORTED);
+  const readings = isPdfBill(asset) ? await readPdf(asset.uri) : await readImage(asset.uri);
+  return Object.keys(readings).sort().map(month => ({ month, units_kwh: readings[month] }));
+}
+
+async function readImage(uri: string) {
   let result;
   try {
-    result = await recognizer().recognize(asset.uri);
+    result = await recognizer().recognize(uri);
   } catch (error) {
     if (error instanceof BillReadError) throw error;
     const message = error instanceof Error ? error.message : String(error);
@@ -36,6 +62,5 @@ export async function readBillOnDevice(asset: { uri: string; name?: string | nul
     throw new BillReadError('The bill could not be read. Choose a clear JPG or PNG of the usage table.');
   }
   const elements = result.blocks.flatMap(block => block.lines.flatMap(line => (line.elements?.length ? line.elements : [line])));
-  const readings = readTable(wordsFromElements(elements));
-  return Object.keys(readings).sort().map(month => ({ month, units_kwh: readings[month] }));
+  return readTable(wordsFromElements(elements));
 }

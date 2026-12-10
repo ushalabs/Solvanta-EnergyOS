@@ -10,6 +10,7 @@ from .auth.mongo import mongo_auth_store
 from .db.session import get_db
 from .schemas.system import HealthResponse, ReadyResponse
 from .api.v1.router import api_router
+from .api.v1.endpoints.auth import legacy_account_db
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -70,3 +71,4 @@ async def root_ready(db: AsyncSession = Depends(get_db)):
 
 # Mount API v1 router
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+app.dependency_overrides[legacy_account_db] = get_db
