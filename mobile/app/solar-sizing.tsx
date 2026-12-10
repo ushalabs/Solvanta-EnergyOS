@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { router } from 'expo-router';
 import { BillPickerUnavailableError, loadBillPicker } from '../src/api/billPicker';
-import { readBillOnDevice } from '../src/local/billOcr';
+import { isPdfBill, readBillOnDevice } from '../src/local/billOcr';
 import { api } from '../src/api/client';
 import { EnergyBarChart } from '../src/components/EnergyBarChart';
 import { billingMonths, pakistanSolarYield, sizeSolar } from '../src/api/solarSizing';
@@ -78,16 +78,19 @@ export default function SolarSizing() {
   async function uploadBill() {
     setReadingBill(true);
     setNotice(undefined);
+    let removeCachedPdf: (() => void) | undefined;
     try {
-      const { DocumentPicker } = loadBillPicker(Platform.OS);
+      const { DocumentPicker, File } = loadBillPicker(Platform.OS);
       const picked = await DocumentPicker.getDocumentAsync({
-        type: ['image/jpeg', 'image/png'],
+        type: Platform.OS === 'android' ? ['application/pdf', 'image/jpeg', 'image/png'] : ['image/jpeg', 'image/png'],
+        copyToCacheDirectory: true,
         base64: false,
       });
       if (picked.canceled) return;
       const asset = picked.assets[0];
+      if (File && isPdfBill(asset)) removeCachedPdf = () => new File(asset.uri).delete();
       if (asset.size && asset.size > maxBillBytes) {
-        setNotice({ text: 'Choose a JPG or PNG under 8 MB.', warning: true });
+        setNotice({ text: 'Choose a bill file under 8 MB.', warning: true });
         return;
       }
 
@@ -113,6 +116,7 @@ export default function SolarSizing() {
       const text = error instanceof Error ? error.message : 'The bill could not be read.';
       setNotice({ text, warning: true });
     } finally {
+      try { removeCachedPdf?.(); } catch { /* File may already have been removed by cache cleanup. */ }
       setReadingBill(false);
     }
   }
@@ -123,7 +127,7 @@ export default function SolarSizing() {
       <Card>
         <CardHeader title="Read a Pakistani electricity bill" subtitle="Use a recent bill that shows your monthly usage history." />
         <Action title="Upload bill" variant="secondary" onPress={uploadBill} loading={readingBill} disabled={readingBill} />
-        <Label caption tone="secondary">JPG or PNG up to 8 MB, such as a photo or screenshot of the bill. It is read on this device.</Label>
+        <Label caption tone="secondary">{Platform.OS === 'android' ? 'PDF (up to 3 pages), JPG, or PNG up to 8 MB.' : 'JPG or PNG up to 8 MB.'} The bill is read on this device.</Label>
         <Label caption tone="secondary">Use the Month and Units history table. For bills that only show a usage chart, enter the readings below.</Label>
         {notice && <Message tone={notice.warning ? 'warning' : 'info'}>{notice.text}</Message>}
       </Card>

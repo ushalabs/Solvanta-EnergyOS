@@ -2,13 +2,24 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 import pytest
 import uuid
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
+from app.account_main import app as account_app
 from app.auth.repository import MongoAuthRepository
 from app.auth.security import new_opaque_token
 
 
 @pytest.mark.asyncio
-async def test_refresh_rotation_logout_and_access_revocation(async_client: AsyncClient):
+@pytest.mark.parametrize("account_only", [False, True])
+async def test_refresh_rotation_logout_and_access_revocation(async_client: AsyncClient, account_only: bool):
+    if account_only:
+        transport = ASGITransport(app=account_app)
+        async with AsyncClient(transport=transport, base_url="http://test") as account_client:
+            await check_session_lifecycle(account_client)
+    else:
+        await check_session_lifecycle(async_client)
+
+
+async def check_session_lifecycle(async_client: AsyncClient):
     email = f"session_{uuid.uuid4().hex[:10]}@solvanta.energy"
     password = "SecurePassword123!"
     registered = await async_client.post(

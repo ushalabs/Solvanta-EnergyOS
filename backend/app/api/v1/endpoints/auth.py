@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from ....auth.email import EmailDeliveryError, action_link, send_security_email
-from ....auth.dependencies import get_auth_repository
+from ....auth.dependencies import get_auth_repository, get_account_user, oauth2_scheme
 from ....auth.google import GoogleTokenError, verify_google_id_token
 from ....auth.rate_limit import enforce_rate_limit
 from ....auth.repository import MongoAuthRepository, public_user
@@ -20,8 +20,6 @@ from ....auth.security import (
     decode_access_token,
 )
 from ....core.config import settings
-from ....core.security import verify_password as verify_legacy_password
-from ....db.session import get_db
 from ....models.user import User, Organization, UserRole
 from ....schemas.auth import (
     AuthMessage,
@@ -35,10 +33,14 @@ from ....schemas.auth import (
     UserRegister,
 )
 from ....schemas.user import UserRead
-from ...deps import get_current_user, oauth2_scheme
 
 router = APIRouter()
 MONGO_PASSWORD_SENTINEL = "!mongodb-auth-managed!"
+
+
+async def legacy_account_db() -> AsyncSession | None:
+    """The full API supplies a PostgreSQL session for its legacy energy routes."""
+    return None
 
 
 def _as_user(document: dict) -> UserRead:
@@ -50,6 +52,7 @@ async def _test_only_import_legacy_user(email: str, password: str, db: AsyncSess
     """Allow isolated repository tests to import their PostgreSQL seed account once."""
     if settings.BACKEND_ENV != "test":
         return None
+    from ....core.security import verify_password as verify_legacy_password
     result = await db.execute(select(User).where(User.email == email))
     legacy = result.scalars().first()
     if legacy is None or not verify_legacy_password(password, legacy.hashed_password):
@@ -140,25 +143,27 @@ async def _new_verification_email(document: dict, repository: MongoAuthRepositor
 
 async def _token_response(
     document: dict,
-    db: AsyncSession,
+    db: AsyncSession | None,
     repository: MongoAuthRepository,
     *,
     session_id: str | None = None,
 ) -> Token:
     if not document.get("is_active", True):
         raise HTTPException(status_code=401, detail="Account is inactive")
-    await _ensure_postgres_projection(document, db)
+    if db is not None:
+        await _ensure_postgres_projection(document, db)
     refresh_token = new_opaque_token()
     session_id = session_id or str(uuid4())
     await repository.create_session(str(document["_id"]), session_id, refresh_token)
     now = datetime.now(timezone.utc)
     await repository.update_user(str(document["_id"]), {"last_login_at": now})
-    try:
-        await db.commit()
-    except IntegrityError as exc:
-        await db.rollback()
-        await repository.revoke_session(session_id, str(document["_id"]))
-        raise HTTPException(status_code=409, detail="Authentication identity conflicts with the data account") from exc
+    if db is not None:
+        try:
+            await db.commit()
+        except IntegrityError as exc:
+            await db.rollback()
+            await repository.revoke_session(session_id, str(document["_id"]))
+            raise HTTPException(status_code=409, detail="Authentication identity conflicts with the data account") from exc
     return Token(
         access_token=create_access_token(subject=str(document["_id"]), session_id=session_id),
         refresh_token=refresh_token,
@@ -167,7 +172,7 @@ async def _token_response(
     )
 
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
-async def register_user(payload: UserRegister, db: AsyncSession = Depends(get_db),
+async def register_user(payload: UserRegister, db: AsyncSession | None = Depends(legacy_account_db),
                         repository: MongoAuthRepository = Depends(get_auth_repository),
                         request: Request = None):
     email = str(payload.email).strip().casefold()
@@ -182,6 +187,8 @@ async def register_user(payload: UserRegister, db: AsyncSession = Depends(get_db
     # 2. Organization Handling: prevent arbitrary users from joining existing organizations
     org_id = None
     if payload.organization_name and payload.organization_name.strip():
+        if db is None:
+            raise HTTPException(status_code=422, detail="Organization registration requires the legacy project service")
         cleaned_org_name = payload.organization_name.strip()
         org_result = await db.execute(select(Organization).where(Organization.name == cleaned_org_name))
         existing_org = org_result.scalars().first()
@@ -224,11 +231,17 @@ async def register_user(payload: UserRegister, db: AsyncSession = Depends(get_db
     try:
         await repository.create_user(document)
     except DuplicateKeyError as exc:
-        await db.rollback()
+        if db is not None:
+            await db.rollback()
         raise HTTPException(status_code=409, detail="A user with this email address already exists.") from exc
     except PyMongoError as exc:
-        await db.rollback()
+        if db is not None:
+            await db.rollback()
         raise HTTPException(status_code=503, detail="Authentication service is temporarily unavailable") from exc
+
+    if db is None:
+        verification_email_sent = await _new_verification_email(document, repository)
+        return RegisterResponse(**public_user(document), verification_email_sent=verification_email_sent)
 
     new_user = User(
         id=user_id,
@@ -253,14 +266,14 @@ async def register_user(payload: UserRegister, db: AsyncSession = Depends(get_db
 @router.post("/login", response_model=Token)
 async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession | None = Depends(legacy_account_db),
     repository: MongoAuthRepository = Depends(get_auth_repository),
     request: Request = None,
 ):
     email = form_data.username.strip().casefold()
     await enforce_rate_limit(request, repository, "login", email, limit=10, window_seconds=900)
     document = await repository.find_user_by_email(email)
-    if document is None:
+    if document is None and db is not None:
         document = await _test_only_import_legacy_user(email, form_data.password, db, repository)
     if not document or not document.get("is_active", True):
         raise HTTPException(
@@ -276,7 +289,7 @@ async def login(
 @router.post("/refresh", response_model=Token)
 async def refresh_session(
     payload: RefreshRequest,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession | None = Depends(legacy_account_db),
     repository: MongoAuthRepository = Depends(get_auth_repository),
 ):
     replacement = new_opaque_token()
@@ -287,13 +300,14 @@ async def refresh_session(
     if document is None or not document.get("is_active", True):
         await repository.revoke_session(session["_id"], session["user_id"])
         raise HTTPException(status_code=401, detail="Refresh session is invalid or expired")
-    try:
-        await _ensure_postgres_projection(document, db)
-        await db.commit()
-    except IntegrityError as exc:
-        await db.rollback()
-        await repository.revoke_session(session["_id"], session["user_id"])
-        raise HTTPException(status_code=409, detail="Authentication identity conflicts with the data account") from exc
+    if db is not None:
+        try:
+            await _ensure_postgres_projection(document, db)
+            await db.commit()
+        except IntegrityError as exc:
+            await db.rollback()
+            await repository.revoke_session(session["_id"], session["user_id"])
+            raise HTTPException(status_code=409, detail="Authentication identity conflicts with the data account") from exc
     now = datetime.now(timezone.utc)
     await repository.update_user(str(document["_id"]), {"last_login_at": now})
     # The refresh hash is rotated atomically before a new access token is returned.
@@ -308,7 +322,7 @@ async def refresh_session(
 @router.post("/logout", response_model=AuthMessage)
 async def logout(
     token: str = Depends(oauth2_scheme),
-    current_user: User = Depends(get_current_user),
+    current_user: UserRead = Depends(get_account_user),
     repository: MongoAuthRepository = Depends(get_auth_repository),
 ):
     payload = decode_access_token(token)
@@ -320,7 +334,7 @@ async def logout(
 @router.post("/verification-email", response_model=AuthMessage)
 async def resend_verification_email(
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: UserRead = Depends(get_account_user),
     repository: MongoAuthRepository = Depends(get_auth_repository),
 ):
     await enforce_rate_limit(request, repository, "verification", str(current_user.id), limit=5, window_seconds=3600)
@@ -392,7 +406,7 @@ async def reset_password(
 async def google_sign_in(
     payload: GoogleTokenRequest,
     request: Request,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession | None = Depends(legacy_account_db),
     repository: MongoAuthRepository = Depends(get_auth_repository),
 ):
     await enforce_rate_limit(request, repository, "google-login", "google", limit=20, window_seconds=900)
@@ -447,5 +461,5 @@ async def google_sign_in(
     return await _token_response(document, db, repository)
 
 @router.get("/me", response_model=UserRead)
-async def get_current_user_profile(current_user: User = Depends(get_current_user)):
+async def get_current_user_profile(current_user: UserRead = Depends(get_account_user)):
     return current_user

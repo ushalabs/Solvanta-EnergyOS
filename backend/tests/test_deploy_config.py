@@ -1,5 +1,6 @@
 """Settings accept the database URLs that hosting providers hand out."""
 from app.core.config import Settings, normalize_database_url
+from app.account_main import app as account_app
 
 
 def test_plain_postgres_urls_use_the_asyncpg_driver():
@@ -25,3 +26,13 @@ def test_production_settings_load_with_a_render_database_url():
         SMTP_USE_TLS=True,
     )
     assert s.DATABASE_URL == "postgresql+asyncpg://solvanta:pw@dpg-abc-a/solvanta_db"
+
+
+def test_account_service_only_exposes_auth_and_health_routes():
+    assert account_app.openapi()["paths"].keys() >= {
+        "/health", "/ready", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/me",
+    }
+    assert all(
+        path in {"/health", "/ready"} or path.startswith("/api/v1/auth/")
+        for path in account_app.openapi()["paths"]
+    )

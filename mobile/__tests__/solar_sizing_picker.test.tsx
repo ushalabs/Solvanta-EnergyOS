@@ -27,7 +27,11 @@ jest.mock('../src/theme/ThemeContext', () => {
 
 const mockGetDocument = jest.fn();
 // FormData only accepts a Blob, as on a phone where File is one.
-class MockFile extends Blob { constructor(public uri: string) { super(['bill']); } }
+const mockDeleteFile = jest.fn();
+class MockFile extends Blob {
+  constructor(public uri: string) { super(['bill']); }
+  delete() { mockDeleteFile(this.uri); }
+}
 // The screen tests replace only the loader, so React stays a single copy. The loader has its own tests below.
 const mockLoad = jest.fn();
 jest.mock('../src/api/billPicker', () => ({ ...jest.requireActual('../src/api/billPicker'), loadBillPicker: (...args: unknown[]) => mockLoad(...args) }));
@@ -142,7 +146,9 @@ describe('Size Solar from Bill screen', () => {
     mockGetDocument.mockResolvedValue({ canceled: true });
     await render();
     await act(async () => { upload().props.onPress(); });
-    expect(mockGetDocument).toHaveBeenCalledWith({ type: ['image/jpeg', 'image/png'], base64: false });
+    expect(mockGetDocument).toHaveBeenCalledWith({
+      type: ['application/pdf', 'image/jpeg', 'image/png'], copyToCacheDirectory: true, base64: false,
+    });
     expect(texts()).not.toContain(PICKER_UNAVAILABLE);
   });
 
@@ -161,7 +167,17 @@ describe('Size Solar from Bill screen', () => {
     await render();
     await act(async () => { upload().props.onPress(); });
     expect(mockReadBill).not.toHaveBeenCalled();
-    expect(texts()).toContain('Choose a JPG or PNG under 8 MB.');
+    expect(texts()).toContain('Choose a bill file under 8 MB.');
+  });
+
+  test('removes the cached PDF after reading it', async () => {
+    const asset = { uri: 'file:///cache/bill.pdf', name: 'bill.pdf', size: 1000, mimeType: 'application/pdf' };
+    mockGetDocument.mockResolvedValue({ canceled: false, assets: [asset] });
+    mockReadBill.mockResolvedValue([{ month: '2026-01', units_kwh: 500 }]);
+    await render();
+    await act(async () => { upload().props.onPress(); });
+    expect(mockReadBill).toHaveBeenCalledWith(asset);
+    expect(mockDeleteFile).toHaveBeenCalledWith(asset.uri);
   });
 
   test('a reading failure still shows its own error, not the build message', async () => {
