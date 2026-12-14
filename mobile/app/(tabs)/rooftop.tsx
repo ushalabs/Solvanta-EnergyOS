@@ -335,6 +335,7 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
           ['Tilt angle', pv.tiltDeg === null ? DASH : `${pv.tiltDeg}°`],
         ].map(([k, v]) => <View key={k} style={{ flexDirection: 'row', minHeight: 28, alignItems: 'center' }}><Text style={{ flex: 1, color: t.textSecondary, fontSize: 14 }}>{k}</Text><Text style={{ color: t.textPrimary, fontSize: 14, fontWeight: '600' }}>{v}</Text></View>)}</View>
         <Label tone="secondary" caption>AR shows the last saved layout, not unsaved changes. It is a visualization, not a measurement.</Label>
+        {saved && <Action title="Preview on a Photo" variant="secondary" icon={<ImagePlus size={16} color={t.textPrimary} />} onPress={() => router.push({ pathname: '/rooftop-ar', params: { buildingId: building.id, mode: 'photo' } })} />}
         {arReason && !checkingAR && arCap === 'ready' && <Message>{arReason}</Message>}
         {arCap !== null && arCap !== 'ready' && <ARCapabilityFallback capability={arCap} onContinue2D={() => { setArCap(null); setTab('design'); }} onRetry={arCap === 'check-failed' ? () => { setArCap(null); } : undefined} />}
       </Card>

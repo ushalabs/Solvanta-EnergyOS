@@ -8,6 +8,7 @@ import {
   ViroARSceneNavigator,
   ViroARTrackingReasonConstants,
   ViroMaterials,
+  ViroNode,
   ViroQuad,
   ViroTrackingStateConstants,
 } from '@reactvision/react-viro';
@@ -32,6 +33,8 @@ export function trackingMessage(state: number, reason: number): string | null {
 
 type SceneProps = {
   panels: ARPanel[];
+  /** Set when the user placed the layout in front of the camera instead of on a detected surface. */
+  freeAt: [number, number, number] | null;
   selectorRef: React.RefObject<ViroARPlaneSelector | null>;
   onTracking: (state: number, reason: number) => void;
   onPlaneFound: () => void;
@@ -40,7 +43,10 @@ type SceneProps = {
 };
 
 function RoofARScene({ arSceneNavigator }: { arSceneNavigator: { viroAppProps: SceneProps } }) {
-  const { panels, selectorRef, onTracking, onPlaneFound, onPlaced, onPlaneRemoved } = arSceneNavigator.viroAppProps;
+  const { panels, freeAt, selectorRef, onTracking, onPlaneFound, onPlaced, onPlaneRemoved } = arSceneNavigator.viroAppProps;
+  const quads = panels.map(panel => (
+    <ViroQuad key={panel.key} position={panel.position} rotation={panel.rotation} width={panel.width} height={panel.height} materials={['solvantaArPanel']} />
+  ));
   return (
     <ViroARScene
       anchorDetectionTypes={['PlanesHorizontal']}
@@ -49,46 +55,60 @@ function RoofARScene({ arSceneNavigator }: { arSceneNavigator: { viroAppProps: S
       onAnchorUpdated={anchor => selectorRef.current?.handleAnchorUpdated(anchor)}
       onAnchorRemoved={anchor => { if (anchor) selectorRef.current?.handleAnchorRemoved(anchor); }}
     >
-      <ViroARPlaneSelector
-        ref={selectorRef}
-        alignment="HorizontalUpward"
-        onPlaneDetected={() => { onPlaneFound(); return true; }}
-        onPlaneSelected={plane => onPlaced(plane.anchorId)}
-        onPlaneRemoved={onPlaneRemoved}
-      >
-        {panels.map(panel => (
-          <ViroQuad key={panel.key} position={panel.position} rotation={panel.rotation} width={panel.width} height={panel.height} materials={['solvantaArPanel']} />
-        ))}
-      </ViroARPlaneSelector>
+      {freeAt ? (
+        // Placed without a surface: fixed in the world where the camera was pointing, and draggable.
+        <ViroNode position={freeAt} dragType="FixedToWorld" onDrag={() => undefined}>{quads}</ViroNode>
+      ) : (
+        <ViroARPlaneSelector
+          ref={selectorRef}
+          alignment="HorizontalUpward"
+          onPlaneDetected={() => { onPlaneFound(); return true; }}
+          onPlaneSelected={plane => onPlaced(plane.anchorId)}
+          onPlaneRemoved={onPlaneRemoved}
+        >
+          {quads}
+        </ViroARPlaneSelector>
+      )}
     </ViroARScene>
   );
 }
 
-export function RoofARView({ layout, onBack }: RoofARViewProps) {
+/** How far ahead and below the starting camera a layout placed without a surface appears, in metres. */
+export function freePlacement(layout: { spanX_m: number; spanZ_m: number }): [number, number, number] {
+  const span = Math.max(layout.spanX_m, layout.spanZ_m, 1);
+  return [0, -1.4, -Math.max(2.5, span * 1.2)];
+}
+
+export function RoofARView({ layout, onBack, onPhoto }: RoofARViewProps) {
   const { tokens: t } = useTheme();
   const selectorRef = useRef<ViroARPlaneSelector | null>(null);
   const placedOn = useRef<string | null>(null);
   const [tracking, setTracking] = useState<string | null>('Starting the camera and tracking.');
   const [planeFound, setPlaneFound] = useState(false);
   const [placed, setPlaced] = useState(false);
+  const [freeAt, setFreeAt] = useState<[number, number, number] | null>(null);
 
   const sceneProps = useMemo<SceneProps>(() => ({
     panels: layout.panels,
+    freeAt,
     selectorRef,
     onTracking: (state, reason) => setTracking(trackingMessage(state, reason)),
     onPlaneFound: () => setPlaneFound(true),
     onPlaced: anchorId => { placedOn.current = anchorId; setPlaced(true); },
     // ARCore can merge a plane into another one. The selector then clears its selection, so ask again.
     onPlaneRemoved: anchorId => { if (placedOn.current === anchorId) { placedOn.current = null; setPlaced(false); } },
-  }), [layout.panels]);
+  }), [layout.panels, freeAt]);
 
-  const placeAgain = () => { placedOn.current = null; setPlaced(false); selectorRef.current?.reset(); };
+  const placeAgain = () => { placedOn.current = null; setPlaced(false); setFreeAt(null); selectorRef.current?.reset(); };
+  const placeInFront = () => { placedOn.current = null; setFreeAt(freePlacement(layout)); setPlaced(true); };
   const count = layout.panels.length;
-  const instruction = placed
+  const instruction = freeAt
+    ? `${count} ${count === 1 ? 'panel' : 'panels'} placed about ${Math.abs(freeAt[2]).toFixed(1)} m ahead. Drag them into place, or walk around to view them.`
+    : placed
     ? `${count} ${count === 1 ? 'panel' : 'panels'} placed where you tapped. Walk around to view the layout.`
     : planeFound
       ? 'Tap a highlighted surface to place the layout.'
-      : 'Move the phone slowly over a flat surface until it is highlighted.';
+      : 'Move the phone slowly over a flat surface until it is highlighted, or place the layout in front of you.';
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
@@ -111,9 +131,12 @@ export function RoofARView({ layout, onBack }: RoofARViewProps) {
             <Text style={{ color: t.textSecondary, fontSize: 12, lineHeight: 17 }}>{`Drawn at the scale saved with your roof, about ${layout.spanX_m.toFixed(1)} × ${layout.spanZ_m.toFixed(1)} m.`}</Text>
           </View>
           <ActionRow>
-            {placed && <Action title="Choose Another Surface" variant="secondary" onPress={placeAgain} />}
-            <Action title="Back to 2D layout" onPress={onBack} />
+            {placed
+              ? <Action title="Choose Another Surface" variant="secondary" onPress={placeAgain} />
+              : <Action title="Place in Front of Me" onPress={placeInFront} />}
+            {onPhoto && <Action title="Use a Photo" variant="secondary" onPress={onPhoto} />}
           </ActionRow>
+          <Action title="Back to 2D layout" variant="secondary" onPress={onBack} />
         </View>
       </SafeAreaView>
     </View>

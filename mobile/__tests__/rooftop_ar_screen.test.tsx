@@ -17,7 +17,8 @@ jest.mock('react-native', () => {
   const host = (name: string) => (props: any) => React.createElement(name, props, props.children);
   return {
     Text: host('Text'), View: host('View'), TextInput: host('TextInput'), TouchableOpacity: host('TouchableOpacity'),
-    Pressable: host('Pressable'), ScrollView: host('ScrollView'), ActivityIndicator: host('ActivityIndicator'),
+    Pressable: host('Pressable'), ScrollView: host('ScrollView'), ActivityIndicator: host('ActivityIndicator'), Image: host('Image'),
+    PanResponder: { create: (config: any) => ({ panHandlers: { onResponderMove: config.onPanResponderMove, onResponderGrant: config.onPanResponderGrant } }) },
     StyleSheet: { create: (styles: any) => styles },
     Platform: { OS: 'android', select: (o: any) => o.android ?? o.default },
     Linking: { openSettings: () => mockOpenSettings() },
@@ -41,6 +42,14 @@ jest.mock('lucide-react-native', () => {
   return new Proxy({}, { get: (_t, key) => (key === '__esModule' ? true : Icon) });
 });
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+const mockLibrary = jest.fn();
+const mockCameraPhoto = jest.fn();
+const mockCameraPermission = jest.fn(async () => ({ granted: true }));
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: (...a: any[]) => mockLibrary(...a),
+  launchCameraAsync: (...a: any[]) => mockCameraPhoto(...a),
+  requestCameraPermissionsAsync: () => mockCameraPermission(),
+}));
 let mockConstants: any = { expoConfig: {}, executionEnvironment: 'standalone' };
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: (props: any) => require('react').createElement('Gradient', props, props.children) }));
 jest.mock('expo-constants', () => ({ __esModule: true, get default() { return mockConstants; } }));
@@ -271,5 +280,76 @@ describe('AR view', () => {
     mockRequest.mockResolvedValue('denied');
     await render();
     expect(texts()).toMatch(/Visualization only, not a measurement/);
+  });
+});
+
+describe('AR on a photo', () => {
+  const photo = { canceled: false, assets: [{ uri: 'file:///roof.jpg', width: 1000, height: 750 }] };
+  const photoPanels = () => tree.root.findAll(n => n.props.testID === 'photo-ar-panel' && (n.type as any) === 'Polygon');
+  const layOut = async (width: number) => {
+    const frame = tree.root.findAll(n => n.props.testID === 'photo-ar-frame' && (n.type as any) === 'View')[0];
+    await act(async () => { frame.props.onLayout({ nativeEvent: { layout: { width } } }); });
+  };
+
+  test('opened directly, it needs no AR support or camera stream and draws the saved panels over the chosen photo', async () => {
+    mockParams = { buildingId: 'b1', mode: 'photo' };
+    mockLibrary.mockResolvedValue(photo);
+    await render();
+    expect(mockProbe).not.toHaveBeenCalled();
+    expect(mockRequest).not.toHaveBeenCalled();
+    expect(texts()).toMatch(/AR on a photo/);
+    expect(photoPanels()).toHaveLength(0);
+    await press('Choose Photo');
+    await layOut(400);
+    expect(tree.root.findAll(n => (n.type as any) === 'Image')[0].props.source).toEqual({ uri: 'file:///roof.jpg' });
+    expect(photoPanels()).toHaveLength(2);
+  });
+
+  test('the layout can be resized, turned and dragged', async () => {
+    mockParams = { buildingId: 'b1', mode: 'photo' };
+    mockLibrary.mockResolvedValue(photo);
+    await render();
+    await press('Choose Photo');
+    await layOut(400);
+    const points = () => photoPanels().map(p => p.props.points).join(' ');
+    const start = points();
+    await press('Larger');
+    const larger = points();
+    expect(larger).not.toBe(start);
+    await press('Turn Right');
+    expect(points()).not.toBe(larger);
+    expect(texts()).toMatch(/Turn 15°/);
+    const turned = points();
+    const handle = tree.root.findAll(n => typeof n.props.onResponderMove === 'function')[0];
+    await act(async () => { handle.props.onResponderGrant(); handle.props.onResponderMove({}, { dx: 30, dy: 0 }); });
+    const xs = (s: string) => s.split(' ').map(p => Number(p.split(',')[0]));
+    expect(xs(points())[0]).toBeCloseTo(xs(turned)[0] + 30, 0);
+  });
+
+  test('a missing layout says so instead of asking for a photo', async () => {
+    mockParams = { buildingId: 'b1', mode: 'photo' };
+    getRoof.mockRejectedValue(new SolvantaApiError(404, { detail: 'Not found' }));
+    await render();
+    expect(texts()).toMatch(/No saved panel layout/);
+    expect(buttons()).not.toContain('Choose Photo');
+  });
+
+  test('a device without AR offers the photo instead', async () => {
+    mockProbe.mockResolvedValue('UNSUPPORTED');
+    mockLibrary.mockResolvedValue(photo);
+    await render();
+    await press('Use a Photo Instead');
+    await press('Choose Photo');
+    await layOut(400);
+    expect(photoPanels()).toHaveLength(2);
+  });
+
+  test('live AR can switch to the photo', async () => {
+    mockCheck.mockResolvedValue(true);
+    await render();
+    expect(arView()).toBeDefined();
+    await act(async () => { arView().props.onPhoto(); });
+    expect(arView()).toBeUndefined();
+    expect(buttons()).toContain('Choose Photo');
   });
 });
