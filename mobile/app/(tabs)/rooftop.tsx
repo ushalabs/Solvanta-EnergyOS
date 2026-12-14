@@ -16,12 +16,6 @@ import { gridStep, metersPerUnit, polygonArea, snapPoint, SnapKind, insertCorner
 import { PVDesigner, PVSummary, PVControl } from '../../src/components/PVDesigner';
 import { ModalSheet } from '../../src/components/ModalSheet';
 import { PillSegmentedControl } from '../../src/components/PillSegmentedControl';
-import { ARCapabilityFallback } from '../../src/components/ARCapabilityFallback';
-import { SimulatedARPreview } from '../../src/components/SimulatedARPreview';
-import { layoutToAR } from '../../src/ar/roofToAr';
-import { AR_UNAVAILABLE_COPY } from '../../src/ar/arCapability';
-import type { ARCapability } from '../../src/ar/arCapability';
-import { detectARCapability } from '../../src/ar/detectAR';
 
 const geometryLabels = { setback_m: 'Setback (m)', panel_width_m: 'Panel width (m)', panel_height_m: 'Panel height (m)', gap_m: 'Panel gap (m)' };
 type Tab = 'photo' | 'design' | 'ar';
@@ -50,7 +44,6 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
   const choose = (key: 'module_wattage_w' | 'tilt_deg' | 'azimuth_deg', value: number) => { pvControl.current?.set(key, value); setPvOutdated(true); };
   const tiltNow = pv.tiltDeg ?? TILT_START;
   const stepTilt = (by: number) => choose('tilt_deg', Math.min(TILT_MAX, Math.max(TILT_MIN, Math.round(tiltNow + by))));
-  const [arCap, setArCap] = useState<ARCapability | null>(null);
   const [saved, setSaved] = useState<Layout | null>(null);
   const [outdated, setOutdated] = useState(false);
   // A brand-new roof has never been calculated, so the readout says that instead of Outdated.
@@ -59,7 +52,6 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
   const [problem, setProblem] = useState('');
   const [unsaved, setUnsaved] = useState(false);
   const [expert, setExpert] = useState(false);
-  const [checkingAR, setCheckingAR] = useState(false);
   const [roof, setRoof] = useState<RoofInput>(emptyRoof);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [mode, setMode] = useState<'roof' | 'obstacle' | 'scale'>('roof');
@@ -205,20 +197,8 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
       else { setLayout(await api.post<Layout>(`/buildings/${building.id}/roof/preview`, payload)); setRoof(payload); setCalculatedOnce(true); setOutdated(false); setUnsaved(true); setMessage('Calculated preview — not saved yet. Press Save Roof to keep it.'); }
     } catch (e: any) { const text = e.client ? e.message : friendlyRoofError(e.message); setProblem(text); setMessage(text); } finally { setBusy(false); }
   };
-  const checkAR = async () => {
-    setCheckingAR(true);
-    const capability = await detectARCapability();
-    setCheckingAR(false);
-    setArCap(capability);
-    return capability;
-  };
-  // The device check runs when the AR tab is opened, so the card can say why AR is or is not available.
-  useEffect(() => { if (tab === 'ar' && arCap === null) checkAR(); }, [tab, arCap]);
-  const openAR = async () => {
-    const capability = await checkAR();
-    if (capability !== 'ready') { setTab('ar'); return; }
-    router.push({ pathname: '/rooftop-ar', params: { buildingId: building.id } });
-  };
+  const openAR = () => router.push('/rooftop-ar');
+  const openDesignPhoto = () => router.push({ pathname: '/design-photo', params: { buildingId: building.id } });
   const legend = [{ color: t.limeMark, name: 'Roof / panels' }, { color: t.textSecondary, name: 'Obstacle' }, { color: t.cyanText, name: 'Scale' }];
   const dailyKwh = pv.profile?.daily_energy_kwh;
   const configRows: Array<{ name: string; value: string; open: Selector }> = [
@@ -259,13 +239,6 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
     : 'Ready: press Done, then Calculate Placement.';
   const scaleField = <Field label="Measured scale distance (m)" numeric value={distance} onChange={v => { setDistance(v); outdate(); }} />;
   const savedPanels = saved ? saved.panel_count : null;
-  const arReason = checkingAR ? null : arCap === null ? 'Checking this device for AR…' : arCap !== 'ready' ? AR_UNAVAILABLE_COPY[arCap].title : !saved ? 'Save a roof layout first. AR shows the last saved layout.' : null;
-  const arBlocked = checkingAR || arReason !== null;
-  // Without AR on this device, show what AR would place: the saved layout, simulated in perspective.
-  const simulatedAR = (() => {
-    if (arCap === null || arCap === 'ready' || !saved?.panels.length) return null;
-    try { return layoutToAR(saved); } catch { return null; }
-  })();
   const calcOff = !building.id || busy;
   const footer = tab === 'photo'
     ? <Action title="Continue to Design" onPress={() => setTab('design')} />
@@ -273,7 +246,7 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
       ? <Action title="Save Roof" loading={busy} disabled={calcOff} icon={<Save size={18} color={calcOff ? t.textSecondary : t.onLime} />} onPress={() => calculate(true)} />
     : tab === 'design'
       ? <Action title="Calculate Placement" loading={busy} disabled={calcOff} icon={<Calculator size={18} color={calcOff ? t.textSecondary : t.onLime} />} onPress={() => calculate(false)} />
-      : <Action title="View in AR" label="Preview in AR" loading={checkingAR} disabled={arBlocked} icon={<ScanLine size={18} color={arBlocked ? t.textSecondary : t.onLime} />} onPress={openAR} />;
+      : <Action title="Start AR on a Photo" icon={<ScanLine size={18} color={t.onLime} />} onPress={openAR} />;
   return <SolvantaScreen banner="PRELIMINARY • measured 2D layout, not engineering drawings" footer={footer}>
     <BuildingHeader title="Rooftop Analysis" building={picker} />
     <PillSegmentedControl a11yLabel="Rooftop view" selectedId={tab} onSelect={id => setTab(id as Tab)} options={[{ id: 'photo', label: 'Photo' }, { id: 'design', label: 'Design' }, { id: 'ar', label: 'AR' }]} />
@@ -306,6 +279,8 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
         <Action title={advanced ? 'Hide advanced settings' : 'Advanced settings'} variant="secondary" onPress={() => setAdvanced(!advanced)} />
       </Card>
       <Card><CardHeader title="Roof actions" subtitle="Physical scale comes only from your measured distance" />
+        <Action title="Preview Design on a Photo" variant="secondary" icon={<ImagePlus size={15} color={saved && !unsaved ? t.textPrimary : t.textSecondary} />} disabled={!saved || unsaved} onPress={openDesignPhoto} />
+        {(!saved || unsaved) && <Label tone="secondary" caption>Save the roof to preview its layout over a photo.</Label>}
         {!unsaved && <Action title="Save Roof" variant="secondary" icon={<Save size={15} color={calcOff ? t.textSecondary : t.textPrimary} />} disabled={calcOff} onPress={() => calculate(true)} />}
       </Card>
       <View style={shown(advanced)}>
@@ -325,19 +300,10 @@ function RooftopWorkspace({picker}:{picker:ReturnType<typeof useBuildings>}) {
       </View>
     </View>
     <View style={shown(tab === 'ar')}>
-      {simulatedAR && <SimulatedARPreview layout={simulatedAR} />}
-      <Card><CardHeader title="AR status" subtitle="Optional visualization. The 2D layout stays available." icon={<ScanLine size={18} color={t.limeText} />} />
-        <View style={{ gap: 4 }}>{[
-          ['This device', arCap === null ? DASH : arCap === 'ready' ? 'AR supported' : 'AR not available'],
-          ['Saved roof', saved ? 'Yes' : 'No'],
-          ['Saved on', DASH],
-          ['Panels (saved)', savedPanels === null ? DASH : String(savedPanels)],
-          ['Tilt angle', pv.tiltDeg === null ? DASH : `${pv.tiltDeg}°`],
-        ].map(([k, v]) => <View key={k} style={{ flexDirection: 'row', minHeight: 28, alignItems: 'center' }}><Text style={{ flex: 1, color: t.textSecondary, fontSize: 14 }}>{k}</Text><Text style={{ color: t.textPrimary, fontSize: 14, fontWeight: '600' }}>{v}</Text></View>)}</View>
-        <Label tone="secondary" caption>AR shows the last saved layout, not unsaved changes. It is a visualization, not a measurement.</Label>
-        {saved && <Action title="Preview on a Photo" variant="secondary" icon={<ImagePlus size={16} color={t.textPrimary} />} onPress={() => router.push({ pathname: '/rooftop-ar', params: { buildingId: building.id, mode: 'photo' } })} />}
-        {arReason && !checkingAR && arCap === 'ready' && <Message>{arReason}</Message>}
-        {arCap !== null && arCap !== 'ready' && <ARCapabilityFallback capability={arCap} onContinue2D={() => { setArCap(null); setTab('design'); }} onRetry={arCap === 'check-failed' ? () => { setArCap(null); } : undefined} />}
+      <Card><CardHeader title="AR on a photo" subtitle="Panels placed on a picture of your roof" icon={<ScanLine size={18} color={t.limeText} />} />
+        <Label tone="secondary" caption>Add a photo of any roof. The app finds the roof, works out whether it is sloped or flat, asks how many panels you want and places them. You can move them, change the number, retry and save the picture.</Label>
+        <Label tone="secondary" caption>Works offline too: without a connection you mark the roof's corners yourself.</Label>
+        <Action title="Add a Roof Photo" variant="secondary" icon={<ImagePlus size={16} color={t.textPrimary} />} onPress={openAR} />
       </Card>
     </View>
     <Modal visible={editing} animationType="slide" onRequestClose={cancelEditor}>

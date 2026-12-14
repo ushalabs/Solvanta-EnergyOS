@@ -42,3 +42,8 @@ services:
       # Optional: the Web client ID from Google Cloud, for Continue with Google.
       - key: GOOGLE_OAUTH_CLIENT_ID
         sync: false
+      # Gemini API key for roof detection in photos (photo AR). Without it the app asks users to mark the roof.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pymongo.errors import PyMongoError
 
 from .api.v1.endpoints.auth import router
+from .api.v1.endpoints import roof_vision
 from .auth.mongo import mongo_auth_store
 from .core.config import settings
 from .schemas.system import HealthResponse
@@ -30,6 +31,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router, prefix=f"{settings.API_V1_PREFIX}/auth", tags=["Authentication"])
+app.include_router(roof_vision.router, prefix=f"{settings.API_V1_PREFIX}/roof-vision", tags=["Roof vision"])
 
 
 @app.get("/health", response_model=HealthResponse)

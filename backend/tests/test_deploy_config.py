@@ -28,11 +28,13 @@ def test_production_settings_load_with_a_render_database_url():
     assert s.DATABASE_URL == "postgresql+asyncpg://solvanta:pw@dpg-abc-a/solvanta_db"
 
 
-def test_account_service_only_exposes_auth_and_health_routes():
+def test_account_service_only_exposes_auth_health_and_roof_detection_routes():
     assert account_app.openapi()["paths"].keys() >= {
         "/health", "/ready", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/me",
+        "/api/v1/roof-vision/analyze",
     }
+    # Roof detection is the one non-account route: photo AR in the app calls it, guests included.
     assert all(
-        path in {"/health", "/ready"} or path.startswith("/api/v1/auth/")
+        path in {"/health", "/ready", "/api/v1/roof-vision/analyze"} or path.startswith("/api/v1/auth/")
         for path in account_app.openapi()["paths"]
     )

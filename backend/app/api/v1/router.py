@@ -42,3 +42,6 @@ api_router.include_router(weather.router, prefix="/weather", tags=["Weather"])
 
 from .endpoints import solar_sizing
 api_router.include_router(solar_sizing.router, prefix="/solar-sizing", tags=["Solar sizing"])
+
+from .endpoints import roof_vision
+api_router.include_router(roof_vision.router, prefix="/roof-vision", tags=["Roof vision"])

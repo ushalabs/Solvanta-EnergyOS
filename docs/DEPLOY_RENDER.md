@@ -32,6 +32,7 @@ Without this step the API still works, but no verification or reset emails are s
    | `SMTP_PASSWORD` | Brevo SMTP key |
    | `SMTP_FROM_EMAIL` | the verified sender address |
    | `GOOGLE_OAUTH_CLIENT_ID` | leave blank unless Google sign-in is set up |
+   | `GEMINI_API_KEY` | your Gemini API key from Google AI Studio, for roof detection in AR on a photo. Leave blank to turn it off: users then mark the roof themselves |
 
 3. **Apply**. Render creates the `solvanta-api` web service, generates the secret keys and starts the API.
 4. When the deploy is live, check `https://<your-service>.onrender.com/ready`. It should return

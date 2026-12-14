@@ -13,6 +13,9 @@ const HIT_PX = 22;
 const EDGE_PX = 12;
 const CORNER_FIRST_PX = 12;
 const MOVE_PX = 8;
+/** A quick press that slid less than this still counts as a tap: real fingers wobble more than MOVE_PX. */
+const TAP_SLOP_PX = 24;
+const TAP_MS = 400;
 const LONG_PRESS_MS = 500;
 export const MAX_ZOOM = 4;
 
@@ -46,7 +49,9 @@ export type RoofCanvasProps = {
 
 type Gesture = {
   kind: 'pending' | 'pan' | 'drag' | 'move' | 'pinch' | 'done';
-  origin: Point; start: Point; pan0: Point; zoom0: number;
+  origin: Point; start: Point; pan0: Point; zoom0: number; t0: number;
+  /** Furthest the finger got from where it went down. */
+  far: number;
   corner: CornerTarget | null; obstacle: number | null;
   timer: ReturnType<typeof setTimeout> | null;
   /** Corner position minus the press position, so a corner grabbed off-centre does not jump to the finger. */
@@ -94,7 +99,7 @@ export function RoofCanvas({ roof, layout, draft, mode, metersPerUnit = null, in
     if (corner && within >= 0) { const q = (corner.ring === 'roof' ? roof.boundary : roof.obstacles[corner.ring])[corner.index]; if (Math.hypot(q.x - p.x, q.y - p.y) > sp(CORNER_FIRST_PX)) corner = null; }
     const inside = corner ? -1 : within;
     const c = corner ? (corner.ring === 'roof' ? roof.boundary : roof.obstacles[corner.ring])[corner.index] : null;
-    const g: Gesture = { kind: 'pending', origin, start, pan0: pan, zoom0: zoom, corner, obstacle: inside >= 0 ? inside : null, timer: null, offset: c ? { x: c.x - p.x, y: c.y - p.y } : { x: 0, y: 0 } };
+    const g: Gesture = { kind: 'pending', origin, start, pan0: pan, zoom0: zoom, t0: Date.now(), far: 0, corner, obstacle: inside >= 0 ? inside : null, timer: null, offset: c ? { x: c.x - p.x, y: c.y - p.y } : { x: 0, y: 0 } };
     if (corner) g.timer = setTimeout(() => { if (gesture.current === g && g.kind === 'pending') { g.kind = 'done'; onEvent!({ type: 'longPress', target: corner }); } }, LONG_PRESS_MS);
     gesture.current = g;
   };
@@ -115,6 +120,7 @@ export function RoofCanvas({ roof, layout, draft, mode, metersPerUnit = null, in
     if (g.kind === 'pinch') return;
     const v = viewPoint(e, g);
     const dx = v.x - g.start.x, dy = v.y - g.start.y;
+    g.far = Math.max(g.far, Math.hypot(dx, dy));
     if (g.kind === 'pending') {
       if (Math.hypot(dx, dy) < MOVE_PX) return;
       if (g.timer) { clearTimeout(g.timer); g.timer = null; }
@@ -129,9 +135,12 @@ export function RoofCanvas({ roof, layout, draft, mode, metersPerUnit = null, in
   const finish = (e: any, tapAllowed: boolean) => {
     const g = gesture.current; gesture.current = null;
     if (g?.timer) clearTimeout(g.timer);
-    if (!g || g.kind === 'pending') {
+    // A short, small slide that only started a pan was meant as a tap: undo the nudge and tap where the finger went down.
+    const wobble = !!g && g.kind === 'pan' && g.far < TAP_SLOP_PX && Date.now() - g.t0 < TAP_MS;
+    if (wobble) setPan(g!.pan0);
+    if (!g || g.kind === 'pending' || wobble) {
       if (!tapAllowed) return;
-      const p = toRoof(viewPoint(e, g));
+      const p = toRoof(wobble ? g!.start : viewPoint(e, g));
       const corner = cornerAt(p);
       const obstacle = obstacleAt(p);
       onEvent!({ type: 'tap', point: p, corner, edge: corner ? null : edgeAt(p), obstacle: obstacle >= 0 ? obstacle : null });
