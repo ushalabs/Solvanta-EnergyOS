@@ -32,13 +32,13 @@ Solvanta is an Android building-energy digital twin. It brings rooftop solar des
   </tr>
   <tr>
     <td><img src="docs/screenshots/app/05-scheduling.png" alt="Scheduling: when each appliance runs within the solar and grid budget" width="220" /></td>
-    <td><img src="docs/screenshots/app/06-rooftop-ar.png" alt="AR preview: the saved panel layout in perspective on a detected surface; simulated where ARCore is unavailable" width="220" /></td>
+    <td><img src="docs/screenshots/app/06-rooftop-ar.png" alt="AR on a photo: solar panels placed in perspective on a roof picture" width="220" /></td>
     <td><img src="docs/screenshots/app/07-solar-sizing.png" alt="Bills: twelve months of electricity use saved for the building, used to size the solar array" width="220" /></td>
     <td><img src="docs/screenshots/app/08-operations.png" alt="Engine tools: comparing the current system with a bigger battery and more PV" width="220" /></td>
   </tr>
 </table>
 
-*Screenshots from the Android development build with the built-in demo building. Weather is live; energy results are simulated, and the app never switches real equipment. The AR shot is the simulated preview shown on devices without ARCore; on an ARCore phone the same layout is placed through the camera.*
+*Screenshots from the Android development build with the built-in demo building. Weather is live; energy results are simulated, and the app never switches real equipment.*
 
 ## What it does
 
@@ -46,7 +46,7 @@ Solvanta is an Android building-energy digital twin. It brings rooftop solar des
 Describe the building: solar array, inverter, battery, grid connection and an optional generator. Add appliances with their power, priority, required runtime and the hours they may run in, then choose which loads a scenario includes.
 
 ### Rooftop & solar planning
-Trace the roof on a top-down photo, calibrate it with one measured distance, mark obstacles, and let Solvanta place panels with setbacks. The saved layout gives a PV capacity and an hour-by-hour generation estimate. **Preview in AR** places the saved layout on a real surface through ARCore.
+Trace the roof on a top-down photo, calibrate it with one measured distance, mark obstacles, and let Solvanta place panels with setbacks. The saved layout gives a PV capacity and an hour-by-hour generation estimate. **AR on a photo** takes any roof picture: the server asks Gemini where the roof is and whether it is sloped or flat, the user picks how many panels, and the app places them in perspective, ready to adjust, retry and save. Offline, the user drags four corners onto the roof instead. **Preview Design on a Photo** draws the saved 2D layout over a picture.
 
 ### Solar sizing from an electricity bill
 Choose a PDF bill or photograph a Pakistani electricity bill. The Android app reads the monthly *Units* history on the phone, then suggests solar array sizes for 50%, 75%, and 100% of annual usage based on your city's solar yield.
@@ -77,7 +77,7 @@ React Native app (Expo, TypeScript)
 │                         └── weather ─────────── Open-Meteo (online)
 ├── Sign-in ──────────► FastAPI + MongoDB Authentication (online) or guest mode
 ├── Bill reading ─────► ML Kit text recognition (on device)
-└── AR preview ───────► ViroReact + ARCore (on device)
+└── AR on a photo ───► Gemini roof detection (server) + on-device placement
 ```
 
 The engines began as a Python/FastAPI backend and were ported to TypeScript. A parity test still compares them with the reference outputs of the original Python code (`mobile/__tests__/local_engine_parity.test.ts`).
@@ -89,13 +89,13 @@ The engines began as a Python/FastAPI backend and were ported to TypeScript. A p
 | App | React Native 0.86 · Expo SDK 57 · TypeScript · Expo Router · Reanimated |
 | Data | SQLite (expo-sqlite), on the device |
 | Engines | TypeScript: energy simulation, PV model, Clipper polygon geometry, branch-and-bound scheduler |
-| On-device ML & AR | Google ML Kit text recognition · ViroReact · ARCore |
+| On-device ML & AR | Google ML Kit text recognition · Gemini roof detection · perspective placement in SVG |
 | Online services | FastAPI/MongoDB authentication · Open-Meteo weather |
 | Testing | Jest (900+ tests) · TypeScript strict mode |
 
 ## Run it
 
-The app needs a development build, not Expo Go, because AR, text recognition and Google sign-in are native modules.
+The app needs a development build, not Expo Go, because text recognition, picture saving and Google sign-in are native modules.
 
 ```bash
 cd mobile
@@ -103,7 +103,7 @@ npm install --legacy-peer-deps
 npx expo run:android        # builds and installs the development build on a device or emulator
 ```
 
-AR needs a real ARM phone with ARCore: ViroReact ships its renderer only for ARM (arm64-v8a, armeabi-v7a), so an x86_64 emulator cannot run the AR preview. Run the tests with `npm test` and the type check with `npx tsc --noEmit`.
+AR on a photo needs no ARCore and runs on the emulator. AI roof detection needs `GEMINI_API_KEY` on the server; without it the app asks the user to mark the roof. Run the tests with `npm test` and the type check with `npx tsc --noEmit`.
 
 ## Status
 

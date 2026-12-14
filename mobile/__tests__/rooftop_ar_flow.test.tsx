@@ -1,10 +1,5 @@
 // Rooftop screen behaviour around the AR button, the gate and the 2D editor it falls back to.
 // This runs without a device, so it covers the routing and geometry only, never camera AR.
-const mockCapability = jest.fn();
-jest.mock('../src/ar/detectAR', () => {
-  const actual = jest.requireActual('../src/ar/detectAR');
-  return { detectARCapability: (...args: any[]) => mockCapability(...args) ?? actual.detectARCapability(...args) };
-});
 jest.mock('react-native', () => {
   const React = require('react');
   const host = (name: string) => (props: any) => React.createElement(name, props, props.children);
@@ -71,7 +66,6 @@ const input = (label: string) => tree.root.findAll(n => (n.type as any) === 'Tex
 const type = async (label: string, value: string) => { await act(async () => { input(label).props.onChangeText(value); }); };
 const canvas = () => tree.root.findAll(n => (n.type as any) === 'View' && !!n.props.onResponderRelease)[0];
 const tapCanvas = async (x: number, y: number) => { await act(async () => { canvas().props.onResponderRelease({ nativeEvent: { locationX: x, locationY: y } }); }); };
-const pressAR = async () => { await press('AR'); await act(async () => { await Promise.resolve(); }); await press('Preview in AR'); };
 // A one-finger gesture on the editor canvas: press at `from`, move to `to`, lift.
 const gesture = async (from: [number, number], to: [number, number]) => {
   await act(async () => { canvas().props.onResponderGrant({ nativeEvent: { locationX: from[0], locationY: from[1], pageX: from[0], pageY: from[1], touches: [{ pageX: from[0], pageY: from[1] }] } }); });
@@ -93,7 +87,7 @@ async function render() {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks(); mockCapability.mockReset();
+  jest.clearAllMocks();
   roofResponse = () => Promise.reject(notFound());
   jest.spyOn(api, 'getBuildings').mockResolvedValue([{ id: BUILDING, name: 'Test building' }] as any);
   jest.spyOn(api, 'getCurrentUser').mockResolvedValue({ id: 'u1' } as any);
@@ -106,119 +100,32 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => tree.unmount()); jest.restoreAllMocks(); });
 
-describe('AR gate on the Rooftop screen', () => {
-  // This test run has no native AR module, the same answer a build without ViroReact gives.
-  const GATE = /This build has no AR module/;
-
-  test('is hidden until requested', async () => {
+describe('AR on the Rooftop screen', () => {
+  test('the AR tab explains photo AR and opens it, needing no saved roof or AR support', async () => {
     await render();
-    expect(texts()).not.toMatch(GATE);
+    await press('AR');
+    expect(texts()).toMatch(/Add a photo of any roof/);
+    expect(texts()).toMatch(/Works offline too/);
+    for (const label of ['Start AR on a Photo', 'Add a Roof Photo']) {
+      const button = tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && n.props.accessibilityLabel === label)[0];
+      expect(button.props.disabled).toBe(false);
+      await act(async () => { button.props.onPress(); });
+    }
+    expect(router.push).toHaveBeenCalledTimes(2);
+    expect(router.push).toHaveBeenCalledWith('/rooftop-ar');
   });
 
-  test('states that AR uses the saved layout and is a visualization', async () => {
+  test('Design offers the saved layout on a photo only once the roof is saved', async () => {
     await render();
-    expect(texts()).toMatch(/last saved layout, not unsaved changes/);
-    expect(texts()).toMatch(/visualization, not a measurement/);
-  });
-
-  test('without the native module, opens the gate with no navigation, camera request or API call', async () => {
+    const button = () => tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && n.props.accessibilityLabel === 'Preview Design on a Photo')[0];
+    expect(button().props.disabled).toBe(true);
+    expect(texts()).toMatch(/Save the roof to preview its layout over a photo/);
+    await act(async () => tree.unmount());
     roofResponse = async () => savedRoof;
     await render();
-    const calls = getSpy.mock.calls.length;
-    await pressAR();
-    expect(texts()).toMatch(GATE);
-    expect(router.push).not.toHaveBeenCalled();
-    expect(ImagePicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
-    expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
-    expect(getSpy.mock.calls.length).toBe(calls);
-    expect(post).not.toHaveBeenCalled();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  test('Back to 2D closes the gate and leaves saved geometry and layout intact', async () => {
-    roofResponse = async () => savedRoof;
-    await render();
-    const before = input(VERTICES).props.value;
-    await pressAR();
-    await press('Back to 2D layout');
-    expect(texts()).not.toMatch(GATE);
-    expect(input(VERTICES).props.value).toBe(before);
-    expect(tree.root.findAll(n => (n.type as any) === 'Rect')).toHaveLength(savedRoof.layout.panels.length);
-    expect(texts()).toMatch(/Loaded saved roof/);
-  });
-
-  test('can be reopened, and the 2D editor keeps working while it is open', async () => {
-    await render();
-    await pressAR();
-    await tapCanvas(30, 30);
-    expect(input(VERTICES).props.value).toBe('100,100');
-    expect(texts()).toMatch(GATE);
-    await press('Back to 2D layout');
-    await pressAR();
-    expect(texts()).toMatch(GATE);
-  });
-
-  test('works with no building or saved roof, because it needs neither', async () => {
-    jest.spyOn(api, 'getBuildings').mockResolvedValue([] as any);
-    await render();
-    await pressAR();
-    expect(texts()).toMatch(GATE);
-  });
-
-  describe('when the capability check answers', () => {
-    afterEach(() => { mockCapability.mockReset(); });
-
-    test('ready: opens the AR screen for this building with no gate', async () => {
-      mockCapability.mockResolvedValue('ready');
-      await render();
-      await pressAR();
-      expect(router.push).toHaveBeenCalledTimes(1);
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/rooftop-ar', params: { buildingId: BUILDING } });
-      expect(texts()).not.toMatch(/Back to 2D layout/);
-    });
-
-    test('ready: keeps unsaved edits on the Rooftop screen', async () => {
-      mockCapability.mockResolvedValue('ready');
-      await render();
-      await tapCanvas(30, 30);
-      await pressAR();
-      expect(input(VERTICES).props.value).toBe('100,100');
-    });
-
-    test('with a saved roof, the AR tab offers the photo preview even when AR is unsupported', async () => {
-      roofResponse = async () => savedRoof;
-      mockCapability.mockResolvedValue('unsupported');
-      await render();
-      await press('AR');
-      await act(async () => { await Promise.resolve(); });
-      await press('Preview on a Photo');
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/rooftop-ar', params: { buildingId: BUILDING, mode: 'photo' } });
-    });
-
-    test('unsupported device: names ARCore, stays on the 2D editor and does not navigate', async () => {
-      mockCapability.mockResolvedValue('unsupported');
-      await render();
-      await pressAR();
-      expect(texts()).toMatch(/ARCORE NOT SUPPORTED/);
-      expect(router.push).not.toHaveBeenCalled();
-      await tapCanvas(30, 30);
-      expect(input(VERTICES).props.value).toBe('100,100');
-    });
-
-    test('a failed check can be retried from the gate, and a clean answer closes the gate', async () => {
-      roofResponse = async () => savedRoof;
-      mockCapability.mockResolvedValueOnce('check-failed').mockResolvedValue('ready');
-      await render();
-      await press('AR');
-      await act(async () => { await Promise.resolve(); });
-      expect(texts()).toMatch(/ARCORE CHECK FAILED/);
-      await press('Check Again');
-      await act(async () => { await Promise.resolve(); });
-      expect(texts()).not.toMatch(/ARCORE CHECK FAILED/);
-      expect(router.push).not.toHaveBeenCalled();
-      await press('Preview in AR');
-      expect(router.push).toHaveBeenCalledTimes(1);
-    });
+    expect(button().props.disabled).toBe(false);
+    await act(async () => { button().props.onPress(); });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/design-photo', params: { buildingId: BUILDING } });
   });
 });
 
@@ -272,6 +179,23 @@ describe('2D roof editor', () => {
     expect(input(VERTICES).props.value).toBe('100,100; 900,100; 900,600');
     await press('Finish Obstacle');
     expect(finish().props.disabled).toBe(true);
+  });
+
+  test('a quick tap that wobbles a little still counts, at the point where the finger went down', async () => {
+    await render();
+    await press('Scale');
+    // Real fingers slide a few pixels; that used to turn every tap into a tiny pan and the tap was lost.
+    await gesture([30, 30], [42, 36]);
+    await gesture([270, 30], [262, 41]);
+    expect(texts()).toMatch(/Scale points: 2 of 2/);
+    expect(tree.root.findAll(n => (n.type as any) === 'Circle').filter(c => c.props.cx === 100 && c.props.cy === 100)).toHaveLength(1);
+  });
+
+  test('a real drag is still a pan, not a tap', async () => {
+    await render();
+    await press('Scale');
+    await gesture([30, 30], [130, 30]);
+    expect(texts()).toMatch(/Scale points: 0 of 2/);
   });
 
   test('a third scale tap starts a new scale line', async () => {
@@ -395,16 +319,15 @@ describe('Roof photo import limits', () => {
 
 describe('Rooftop layout', () => {
   const hiddenTexts = () => tree.root.findAll(n => (n.type as any) === 'View' && n.props.style?.display === 'none').map(n => n.findAll(c => (c.type as any) === 'Text').map(c => [c.props.children].flat(Infinity).join('')).join(' ')).join(' || ');
-  const footerButton = () => tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && n.props.accessibilityLabel === 'Preview in AR')[0];
 
   test('opens on Design, with the Photo and AR sections mounted but hidden', async () => {
     await render();
     expect(hiddenTexts()).toMatch(/Take Roof Photo/);
-    expect(hiddenTexts()).toMatch(/last saved layout/);
+    expect(hiddenTexts()).toMatch(/Add a photo of any roof/);
     expect(hiddenTexts()).not.toMatch(/Calculate Placement/);
   });
 
-  const footerLabels = () => tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && ['Preview in AR', 'Calculate Placement', 'Continue to Design'].includes(n.props.accessibilityLabel)).map(n => n.props.accessibilityLabel);
+  const footerLabels = () => tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && ['Start AR on a Photo', 'Calculate Placement', 'Continue to Design'].includes(n.props.accessibilityLabel)).map(n => n.props.accessibilityLabel);
   const tabs = async (name: string) => { await press(name); await act(async () => { await Promise.resolve(); }); };
 
   test('the pinned button follows the tab', async () => {
@@ -415,8 +338,7 @@ describe('Rooftop layout', () => {
     await press('Continue to Design');
     expect(footerLabels()).toEqual(['Calculate Placement']);
     await tabs('AR');
-    expect(footerLabels()).toEqual(['Preview in AR']);
-    expect(texts()).toMatch(/View in AR/);
+    expect(footerLabels()).toEqual(['Start AR on a Photo']);
   });
 
   test('only one lime primary button is on screen: the card Save Roof is secondary while Calculate Placement is pinned', async () => {
@@ -433,44 +355,6 @@ describe('Rooftop layout', () => {
     expect(tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && n.props.accessibilityLabel === 'Calculate Placement').length).toBe(1);
     expect(texts()).toMatch(/Roof actions/);
     expect(texts()).not.toMatch(/Measurements/);
-  });
-
-  test('without a saved roof the AR button is disabled and the card says why', async () => {
-    mockCapability.mockResolvedValue('ready');
-    await render();
-    await tabs('AR');
-    const button = tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && n.props.accessibilityLabel === 'Preview in AR')[0];
-    expect(button.props.disabled).toBe(true);
-    expect(texts()).toMatch(/Save a roof layout first/);
-    expect(texts()).toMatch(/Saved roof \| No/);
-  });
-
-  test('with a saved roof and a supported device the AR button is enabled and shows real data', async () => {
-    mockCapability.mockResolvedValue('ready');
-    roofResponse = async () => savedRoof;
-    await render();
-    await tabs('AR');
-    const button = tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && n.props.accessibilityLabel === 'Preview in AR')[0];
-    expect(button.props.disabled).toBe(false);
-    expect(texts()).toMatch(/AR supported/);
-    expect(texts()).toMatch(/Panels \(saved\) \| 6/);
-    expect(texts()).toMatch(/Saved on \| —/);
-    expect(texts()).toMatch(/Tilt angle \| —/);
-  });
-
-  test('an unsupported device disables the button and shows the reason', async () => {
-    mockCapability.mockResolvedValue('unsupported');
-    roofResponse = async () => savedRoof;
-    await render();
-    await tabs('AR');
-    const button = tree.root.findAll(n => (n.type as any) === 'TouchableOpacity' && n.props.accessibilityLabel === 'Preview in AR')[0];
-    expect(button.props.disabled).toBe(true);
-    expect(texts()).toMatch(/ARCORE NOT SUPPORTED/);
-    // Instead of an empty tab, the saved layout is shown as a simulated AR preview.
-    const preview = tree.root.findAll(n => n.props.testID === 'simulated-ar-preview' && (n.type as any) === 'View');
-    expect(preview).toHaveLength(1);
-    expect(preview[0].findAll(n => n.props.testID === 'ar-panel' && (n.type as any) === 'Polygon')).toHaveLength(savedRoof.layout.panels.length);
-    expect(texts()).toMatch(/AR PREVIEW/);
   });
 
   test('Roof area sits in Advanced and is not repeated in a second stats block', async () => {
@@ -519,14 +403,6 @@ describe('Rooftop layout', () => {
     await press('Advanced settings');
     expect(hiddenTexts()).not.toMatch(/Vertices, scale, setback and panel size/);
     expect(input(VERTICES)).toBeTruthy();
-  });
-
-  test('the AR gate shows on the AR tab and Back to 2D returns to Design', async () => {
-    await render();
-    await tabs('AR');
-    expect(texts()).toMatch(/This build has no AR module/);
-    await press('Back to 2D layout');
-    expect(footerLabels()).toEqual(['Calculate Placement']);
   });
 
   test('placed panels use the panel fill with the lime outline', async () => {

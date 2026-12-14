@@ -42,17 +42,11 @@
       ],
       "@react-native-google-signin/google-signin",
       [
-        "@reactvision/react-viro",
+        "expo-media-library",
         {
-          "provider": "none",
-          "android": {
-            "xRMode": [
-              "AR"
-            ]
-          },
-          "ios": {
-            "cameraUsagePermission": "Solvanta uses the camera to show your saved rooftop panel layout on a flat surface in AR. The preview is a visualization, not a measurement."
-          }
+          "photosPermission": "Solvanta saves your solar panel pictures to your photos.",
+          "savePhotosPermission": "Solvanta saves your solar panel pictures to your photos.",
+          "isAccessMediaLocationEnabled": false
         }
       ]
     ],

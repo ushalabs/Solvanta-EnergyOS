@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     MONGODB_MIN_POOL_SIZE: int = Field(default=1, ge=0)
     MONGODB_MAX_POOL_SIZE: int = Field(default=20, ge=1)
     GOOGLE_OAUTH_CLIENT_ID: str = ""
+    # Roof detection in photos (photo AR). Empty turns the feature off; the app falls back to manual marking.
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 1025
     SMTP_USERNAME: str = ""
