@@ -8,6 +8,7 @@ jest.mock('@reactvision/react-viro', () => {
   return {
     ViroARScene: host('ViroARScene'),
     ViroQuad: host('ViroQuad'),
+    ViroNode: host('ViroNode'),
     ViroARPlaneSelector: React.forwardRef((props: any, ref: any) => { React.useImperativeHandle(ref, () => mockSelector); return React.createElement('ViroARPlaneSelector', props, props.children); }),
     ViroARSceneNavigator: (props: any) => {
       const Scene = props.initialScene.scene;
@@ -45,7 +46,7 @@ jest.mock('../src/theme/ThemeContext', () => {
 
 import React from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { RoofARView, trackingMessage } from '../src/ar/RoofARView';
+import { freePlacement, RoofARView, trackingMessage } from '../src/ar/RoofARView';
 import { layoutToAR } from '../src/ar/roofToAr';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -170,4 +171,41 @@ test('one panel reads in the singular', async () => {
   await act(async () => { tree = create(<RoofARView layout={single} onBack={onBack} />); });
   await act(async () => { selector().props.onPlaneSelected({ anchorId: 'p1' }); });
   expect(texts()).toMatch(/1 panel placed/);
+});
+
+describe('placing without a surface', () => {
+  test('Place in Front of Me shows the layout ahead without waiting for a detected surface, and it can be dragged', async () => {
+    expect(texts()).toMatch(/or place the layout in front of you/);
+    await press('Place in Front of Me');
+    const node = find('ViroNode')[0];
+    expect(node.props.position.slice(0, 2)).toEqual([0, -1.4]);
+    expect(node.props.position[2]).toBeCloseTo(-2.76);
+    expect(node.props.dragType).toBe('FixedToWorld');
+    expect(typeof node.props.onDrag).toBe('function');
+    expect(find('ViroARPlaneSelector')).toHaveLength(0);
+    expect(find('ViroQuad')).toHaveLength(2);
+    expect(texts()).toMatch(/2 panels placed about 2\.8 m ahead/);
+  });
+
+  test('Choose Another Surface goes back to surface detection', async () => {
+    await press('Place in Front of Me');
+    await press('Choose Another Surface');
+    expect(find('ViroNode')).toHaveLength(0);
+    expect(find('ViroARPlaneSelector')).toHaveLength(1);
+    expect(labels()).toContain('Place in Front of Me');
+  });
+
+  test('large layouts are placed farther away so they fit in view', () => {
+    expect(freePlacement({ spanX_m: 1, spanZ_m: 1 })).toEqual([0, -1.4, -2.5]);
+    expect(freePlacement({ spanX_m: 10, spanZ_m: 4 })[2]).toBeCloseTo(-12);
+  });
+
+  test('Use a Photo appears only when the screen offers it', async () => {
+    expect(labels()).not.toContain('Use a Photo');
+    const onPhoto = jest.fn();
+    await act(async () => tree.unmount());
+    await act(async () => { tree = create(<RoofARView layout={layout} onBack={onBack} onPhoto={onPhoto} />); });
+    await press('Use a Photo');
+    expect(onPhoto).toHaveBeenCalledTimes(1);
+  });
 });

@@ -5,6 +5,7 @@ import { SolvantaScreen } from '../src/components/SolvantaScreen';
 import { Action, Card, CardHeader, Message, ScreenHeader } from '../src/components/TwinControls';
 import { ARCapabilityFallback } from '../src/components/ARCapabilityFallback';
 import { SimulatedARPreview } from '../src/components/SimulatedARPreview';
+import { PhotoARPreview } from '../src/components/PhotoARPreview';
 import { api } from '../src/api/client';
 import type { RoofRecord } from '../src/api/roof';
 import type { ARCapability } from '../src/ar/arCapability';
@@ -36,7 +37,9 @@ class ARErrorBoundary extends React.Component<{ fallback: React.ReactNode; child
 }
 
 export default function RooftopARScreen() {
-  const { buildingId } = useLocalSearchParams<{ buildingId?: string }>();
+  const { buildingId, mode } = useLocalSearchParams<{ buildingId?: string; mode?: string }>();
+  // AR on a photo needs no AR support or camera stream, so it skips those checks.
+  const [photoMode, setPhotoMode] = useState(mode === 'photo');
   const [capability, setCapability] = useState<ARCapability | 'checking'>('checking');
   const [roof, setRoof] = useState<RoofLoad>({ status: 'loading' });
   const [camera, setCamera] = useState<CameraPermission>('unknown');
@@ -47,17 +50,17 @@ export default function RooftopARScreen() {
     try { setCamera((await isCameraGranted()) ? 'granted' : await requestCamera()); } catch { setCamera('denied'); }
   }, []);
 
-  useEffect(() => { check(); }, [check]);
+  useEffect(() => { if (!photoMode) check(); }, [check, photoMode]);
   // The layout is needed for real AR and, on devices without AR, for the simulated preview.
   useEffect(() => {
-    if (capability === 'checking') return;
+    if (capability === 'checking' && !photoMode) return;
     let active = true;
     setRoof({ status: 'loading' });
     loadLayout(buildingId).then(result => { if (active) setRoof(result); });
     return () => { active = false; };
-  }, [capability, buildingId]);
+  }, [capability, buildingId, photoMode]);
   const roofReady = roof.status === 'ready';
-  useEffect(() => { if (roofReady && capability === 'ready') askCamera(); }, [roofReady, capability, askCamera]);
+  useEffect(() => { if (roofReady && capability === 'ready' && !photoMode) askCamera(); }, [roofReady, capability, askCamera, photoMode]);
   // The user may grant the permission in Settings. Only upgrade here: a plain check cannot tell denied from blocked.
   useEffect(() => {
     if (camera !== 'denied' && camera !== 'blocked') return;
@@ -68,10 +71,22 @@ export default function RooftopARScreen() {
   }, [camera]);
 
   const backAction = <Action title="Back to 2D layout" variant="secondary" onPress={back} />;
+  const photoAction = <Action key="photo" title="Use a Photo Instead" variant="secondary" onPress={() => setPhotoMode(true)} />;
+
+  if (photoMode) {
+    return (
+      <SolvantaScreen banner="AR ON A PHOTO - Visualization only, not a measurement">
+        <ScreenHeader title="AR on a photo" subtitle="Your saved panel layout over a picture of the roof" />
+        {roof.status === 'ready' ? <PhotoARPreview layout={roof.layout} />
+          : <Card>{roof.status === 'loading' ? <Message>Loading the saved panel layout.</Message> : <Message tone="warning">{roof.message}</Message>}</Card>}
+        {backAction}
+      </SolvantaScreen>
+    );
+  }
   const panel = (message: React.ReactNode, ...actions: React.ReactNode[]) => (
     <SolvantaScreen banner="AR PREVIEW - Visualization only, not a measurement">
       <ScreenHeader title="AR preview" subtitle="Your saved panel layout on a flat surface" />
-      <Card><CardHeader title="Before AR can start" />{message}{actions}{backAction}</Card>
+      <Card><CardHeader title="Before AR can start" />{message}{actions}{photoAction}{backAction}</Card>
     </SolvantaScreen>
   );
 
@@ -81,6 +96,7 @@ export default function RooftopARScreen() {
     <SolvantaScreen banner="AR PREVIEW - Visualization only, not a measurement">
       <ScreenHeader title="AR preview" subtitle="Your saved panel layout on a flat surface" />
       {roof.status === 'ready' ? <SimulatedARPreview layout={roof.layout} /> : roof.status === 'unavailable' ? <Card><Message tone="warning">{roof.message}</Message></Card> : null}
+      {roof.status === 'ready' && <Card><CardHeader title="AR on a photo" subtitle="Works without live AR" /><Message>Draw your saved layout over a photo of the roof instead.</Message>{photoAction}</Card>}
       {unavailable}
     </SolvantaScreen>
   );
@@ -96,5 +112,5 @@ export default function RooftopARScreen() {
   const RoofARView = loadRoofARView();
   const failed = panel(<Message tone="danger">The AR view could not start on this device. The 2D layout is unaffected.</Message>);
   if (!RoofARView) return simulated(<ARCapabilityFallback capability="no-module" onContinue2D={back} />);
-  return <ARErrorBoundary fallback={failed}><RoofARView layout={roof.layout} onBack={back} /></ARErrorBoundary>;
+  return <ARErrorBoundary fallback={failed}><RoofARView layout={roof.layout} onBack={back} onPhoto={() => setPhotoMode(true)} /></ARErrorBoundary>;
 }

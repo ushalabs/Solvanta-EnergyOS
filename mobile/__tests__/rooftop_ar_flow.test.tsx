@@ -185,6 +185,16 @@ describe('AR gate on the Rooftop screen', () => {
       expect(input(VERTICES).props.value).toBe('100,100');
     });
 
+    test('with a saved roof, the AR tab offers the photo preview even when AR is unsupported', async () => {
+      roofResponse = async () => savedRoof;
+      mockCapability.mockResolvedValue('unsupported');
+      await render();
+      await press('AR');
+      await act(async () => { await Promise.resolve(); });
+      await press('Preview on a Photo');
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/rooftop-ar', params: { buildingId: BUILDING, mode: 'photo' } });
+    });
+
     test('unsupported device: names ARCore, stays on the 2D editor and does not navigate', async () => {
       mockCapability.mockResolvedValue('unsupported');
       await render();
