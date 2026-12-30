@@ -66,7 +66,7 @@ Replay a saved simulation step by step. Generate clearly labelled simulated tele
 ### Live weather
 Current conditions and a three-day forecast for your city, plus a solar production forecast for your saved array, from [Open-Meteo](https://open-meteo.com) (no API key). The weather box animates sun, moon, clouds, rain, snow and lightning, and its colour follows the temperature. Offline, it shows only the sun or the moon for the time of day.
 
-## How it works
+## 
 
 ```
 React Native app (Expo, TypeScript)
