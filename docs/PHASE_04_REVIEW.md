@@ -1,4 +1,4 @@
-# Phase 4  Measured roof geometry
+# Phase 4   Measured roof geometry
 
 Implemented camera/gallery import (Expo ImagePicker), manual boundary correction by canvas taps or coordinates, obstacle polygons, two-point known-distance calibration, setbacks, module footprint and gap inputs, authenticated preview/save/reload and building selection. Photos are stored with geometry, rather than relying on temporary device URIs. Images are limited to 2 MB and bounded aspect ratios.
 
