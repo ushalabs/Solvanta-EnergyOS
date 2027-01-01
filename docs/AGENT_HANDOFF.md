@@ -4,26 +4,26 @@ This document records chronological handoffs between engineering agents, autonom
 
 ---
 
-### Phase 00  28 October 2026
+### Phase 00  (28 October 2026)
 - **Status:** APPROVED BY USER (28 Oct 2026)
 - **Commit SHA:** 50140d3 on main and phase/00-repo-audit
 - **Actions:** ADB added to User PATH; README team members anonymized; initial specifications, ADRs, test plan, competitor matrix committed.
 
 ---
 
-### Phase 01  28 October 2026
+### Phase 01  (28 October 2026)
 - **Status:** APPROVED BY USER (28 Oct 2026)
 - **Commit SHA:** d8c918a on main and phase/01-mobile-theme
 - **Actions:** Built reference-matched neon mobile design system (7 screens, floating 5-tab dock, Dark default / Light option); executed 10 tests and TypeScript compile; verified live on Android emulator Downshift_Phase1 and web; captured 11+ UI screenshots in docs/ui-evidence/android/.
 
 ---
 
-### Phase 02 Initial Review Corrections 29 October 2026
+### Phase 02 Initial Review Corrections (29 October 2026)
 - **Status:** Merged to main via PR #3 (SHA: af01159).
 
 ---
 
-### Phase 02 Final Reviewer & Safety Corrections 29 October 2026
+### Phase 02 Final Reviewer & Safety Corrections (29 October 2026)
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** fix/phase-02-final-corrections
@@ -43,7 +43,7 @@ This document records chronological handoffs between engineering agents, autonom
 - **User Approval Status:** **APPROVED BY USER** (PR #5 merged to main `472fc4c`)
 ---
 
-### Phase 03  Building & Equipment Configuration Models — 29 October 2026
+### Phase 03  Building & Equipment Configuration Models (29 October 2026)
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** phase/03-building-models
@@ -69,7 +69,7 @@ This document records chronological handoffs between engineering agents, autonom
 
 ---
 
-### Phase 03 Independent Review Corrections 29 October 2026
+### Phase 03 Independent Review Corrections (29 October 2026)
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** `phase/03-building-models`
@@ -95,7 +95,7 @@ This document records chronological handoffs between engineering agents, autonom
      - Live Android Evidence: Captured 6 live screenshots from `emulator-5554` (`Downshift_Phase1`) into `docs/ui-evidence/phase3/`.
 
 
-### Phase 3 LAN fix  Codex, 29 October 2026
+### Phase 3 LAN fix  Codex, (29 October 2026)
 - Root cause: actual process command was `uvicorn app.main:app --reload`, listening on 127.0.0.1:8000. The screenshot IP was correctly assigned to Wi-Fi; the backend was inaccessible there.
 - Restarted via the repo launcher on 0.0.0.0; readiness and demo authentication succeeded using the Wi-Fi address.
 - Removed the local pinned API IP. Client now follows Expo hostUri on each request, with explicit URL override retained for hosted APIs. Added changing-network and React Native cancellation regressions; emulator preview reverses API and Metro ports.
@@ -111,7 +111,7 @@ PV design and 24-hour typed generation profile added. See PHASE_05_REVIEW.md. Us
 ### Phase 6  Codex
 Saved appliance CRUD, validated run windows and interruption limits, and separate scenario selections with server-calculated demand. See PHASE_06_REVIEW.md. No physical switching implemented.
 
-### Branch Integration  29 October 2026
+### Branch Integration  (29 October 2026)
 Phase 4 dedicated branch phase/04-roof-geometry merged to main at 5152a0a (original Phase 4 content had already entered via PR #7). Phase 5 branch phase/05-pv-generation merged at 9996bf3. Phase 6 branch phase/06-appliance-twin merged at b2bd4ec. All three branches were pushed before their dedicated merge commits.
 
 ### Phase 7  Codex
@@ -138,7 +138,7 @@ User deferred AR/VR and GUI overhaul until the end and authorized continuation t
 ### Phase 14  Codex
 Persisted simulated telemetry, deterministic anomaly fixtures/rules, incident evidence, scheduled n8n incident polling and post-plan synthetic verification. 71 backend / 31 mobile tests, TypeScript and web export pass. Live evidence in docs/evidence/phase14/detector-workflow.json. Native AR and GUI overhaul remain deferred by user.
 
-## 29 October 2026  Current delivery authorization
+## (29 October 2026)  Current delivery authorization
 
 The user explicitly authorized sequential implementation through Phase 17, separate phase branch pushes and merges to main, with full validation at each phase boundary. This supersedes the earlier LOCKED planning rows and per-phase stop instructions. It is delivery authorization, not a claim of manual acceptance. AR/VR, final GUI overhaul and APK/dev-client packaging are explicitly deferred.
 
