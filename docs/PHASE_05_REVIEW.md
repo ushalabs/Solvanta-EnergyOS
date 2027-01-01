@@ -1,4 +1,4 @@
-# Phase 5 — PV sizing and generation
+# Phase 5  PV sizing and generation
 
 The PV design uses the current saved roof layout's panel count and user-supplied module rating to calculate DC kWp and DC/AC ratio. A typed 24-hour profile is available through authenticated preview, save, and retrieve routes. Saved assumptions are recomputed against the latest roof geometry when read.
 
@@ -6,4 +6,4 @@ Blank irradiance uses a clearly labelled synthetic equinox solar day in local so
 
 Reference formula: [NREL PVWatts v5](https://pvwatts.nrel.gov/downloads/pvwattsv5.pdf). The synthetic irradiance profile is an internal deterministic assumption, not an NREL weather feed.
 
-Phase-end checks: 33 backend tests including isolated migration downgrade/upgrade, 27 mobile tests, clean TypeScript, web static export with 14 routes. Native phone rendering and actual weather are not claimed.
+Phase end checks: 33 backend tests including isolated migration downgrade/upgrade, 27 mobile tests, clean TypeScript, web static export with 14 routes. Native phone rendering and actual weather are not claimed.
