@@ -1,11 +1,11 @@
 # SOLVANTA  MOBILE UI/UX DESIGN SYSTEM & SCREEN ACCEPTANCE SPECIFICATION
 
 
-**Version:** 2.0 · 
-**Date:** 28 October 2026 · 
-**Platform:** React Native / Expo / TypeScript · 
-**Default appearance:** Dark neon lime · 
-**Alternative:** Light mode · 
+**Version:** 2.0· 
+**Date:** 28 October 2026· 
+**Platform:** React Native / Expo / TypeScript· 
+**Default appearance:** Dark neon lime· 
+**Alternative:** Light mode· 
 **Audience:** Antigravity, GPT reviewer, project team.
 
 
