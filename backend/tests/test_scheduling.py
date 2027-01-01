@@ -63,3 +63,11 @@ def test_full_day_nonbinding_budget_has_certified_optimum():
  assert r['solver_method'].startswith('Earliest-start')
  assert r['entries'][0]['segments']==[{'start_min':0,'end_min':120}]
  validate_schedule(items,[10000]*1440,r['entries'])
+
+# Helper to create a test appliance with default values
+# Test that critical priority appliance is scheduled first within power budget
+# Test continuity for non-interruptible and allowed interruptions for interruptible appliances
+# Test fixed load conflict and infeasible schedule explanation
+# Test that validator rejects tampered runtime and power budget violations
+# Test schedule creation, saving, and access control for owner and other users
+# Test full day schedule with non-binding budget gives certified optimum
