@@ -1,4 +1,4 @@
-# Phase 15 — Integrated Workflow Audit
+# Phase 15  Integrated Workflow Audit
 
 The authenticated web UI and real PostgreSQL/API workflow were exercised together. Fixes cover SDK 58 navigation, shared building selection, stale workspace requests, readable API errors/cancellation, immutable plan review conditions, and full-day scheduling. The scheduler now independently checks an earliest-start schedule before CP-SAT: when feasible it certifies the objective lower bound instead of timing out on an already optimal case.
 
