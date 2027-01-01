@@ -1,16 +1,16 @@
-# Solvanta FYP-I — GPT + Antigravity Handoff Pack
+# Solvanta FYP-I GPT + Antigravity Handoff Pack
 
-Prepared **28 October 2026** for the **28 Oct–10 Nov** local-prototype-through-MCP target. The target is aggressive and is **not** guaranteed; user approval is required after every phase.
+Prepared **28 October 2026** for the **28 Oct–10 Nov** local prototype through MCP target. The target is aggressive and is **not** guaranteed; user approval is required after every phase.
 
 ## What this package contains
 
-- `Solvanta.md` — project-wide product/domain/engineering context, updated with the new design + approval contract.
-- `AntiGravity_prompt.md` — **NEW full master prompt (revision 3.0)** covering Phases 0–17, implementation/test acceptance criteria, n8n/MCP, GitHub commit and human approval gates.
-- `UI_DESIGN_SPEC.md` — exact reference-matched design tokens, seven screen layouts and interactive behavior.
-- `design/reference/Neon_Smart_Home_Reference.png` — original screenshot the user supplied (mandatory aesthetic reference).
-- `design/Solvanta_Six_Screen_Mockups.png` — original Solvanta six-screen concept board. **Illustrative UI only, not working screenshots.** Generated labels/figures are not authoritative.
-- `design/Solvanta_Light_Mode_Concept.png` — optional visual reference for settings and light mode; illustrative.
-- `design/Solvanta_Design_Tokens_Concept.png` — optional visual palette/component concept; textual tokens in UI design spec are authoritative.
+- `Solvanta.md`  project-wide product/domain/engineering context, updated with the new design + approval contract.
+- `AntiGravity_prompt.md`  **NEW full master prompt (revision 3.0)** covering Phases 0–17, implementation/test acceptance criteria, n8n/MCP, GitHub commit and human approval gates.
+- `UI_DESIGN_SPEC.md`  exact reference-matched design tokens, seven screen layouts and interactive behavior.
+- `design/reference/Neon_Smart_Home_Reference.png`  original screenshot the user supplied (mandatory aesthetic reference).
+- `design/Solvanta_Six_Screen_Mockups.png`  original Solvanta six-screen concept board. **Illustrative UI only, not working screenshots.** Generated labels/figures are not authoritative.
+- `design/Solvanta_Light_Mode_Concept.png`  optional visual reference for settings and light mode; illustrative.
+- `design/Solvanta_Design_Tokens_Concept.png`  optional visual palette/component concept; textual tokens in UI design spec are authoritative.
 
 ## Setup on GitHub
 
