@@ -1,15 +1,16 @@
 // Appliance scheduling on the device. Replaces backend/app/services/scheduling.py (OR-Tools CP-SAT).
 //
 // Same constraints and objective as before: every selected appliance runs exactly its required minutes inside
-// its window, non-interruptible loads run in one block, interruptible loads use at most 1 + max_interruptions
+// its window, non interruptible loads run in one block, interruptible loads use at most 1 + max_interruptions
 // blocks, fixed loads stay at their earliest start, and the summed power never exceeds the PV + grid budget in
-// any minute. The objective minimizes priority-weighted delay of each required minute.
+// any minute. The objective minimizes priority weighted delay of each required minute.
 //
-// Search: depth-first branch and bound over appliances (highest priority first). For each appliance the
+// Search: depth first branch and bound over appliances (highest priority first). For each appliance the
 // candidates are "start filling at minute s" placements against the power still left, tried earliest first.
 // The bound adds each remaining appliance's own best cost against the full budget. If the search finishes
 // inside the time limit, the result is optimal over these candidate placements; it is reported as OPTIMAL only
 // when it also equals the provable lower bound (every appliance at its own best), otherwise FEASIBLE.
+
 import type { ApplianceItem } from './simulation';
 
 export const WEIGHTS: Record<string, number> = { critical: 10, medium: 3, low: 1 };
