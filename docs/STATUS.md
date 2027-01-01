@@ -1,4 +1,4 @@
-# Solvanta — current status
+# Solvanta  Current Status
 
 Updated 3 November 2026. This describes branch `feat/ar-viro`, which is local and not merged. It is built on `feat/sdk57-ar`. `main` is still at `03f19e2` on Expo SDK 58. Phases 0–16 delivered calibrated manual roof geometry, PV estimate, appliance constraints, simulation, persistence forecasting, scheduling, resilience, approval/replay, n8n, synthetic telemetry and nine real MCP tools. Phase 17 delivered the reproducible source/API/Expo candidate and handoff. Native AR from Phase 12 and native packaging/acceptance from Phase 17 remain outstanding.
 
