@@ -27,3 +27,10 @@ test('critical reserve keeps battery energy for the later critical load', () => 
   expect(result.critical_energy_saved_kwh).toBeCloseTo(1);
   expect(result.candidate_selected).toBe(true);
 });
+
+//Explanation:
+// Makes one appliance that runs for 60 minutes.
+// Small battery, no solar, grid off all day.
+// With reserve, the battery is kept for the medical load.
+// Normal rule: 1 kWh critical demand is not supplied.
+// Reserve rule: all critical demand is supplied.
