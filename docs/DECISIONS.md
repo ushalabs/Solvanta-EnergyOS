@@ -1,10 +1,10 @@
-# Solvanta — Architecture Decision Records (ADRs)
+# Solvanta  Architecture Decision Records (ADRs)
 
 This document records the architectural and engineering decisions governing Solvanta FYP-I and FYP-II.
 
 ---
 
-## ADR-001: Mobile Framework, Expo SDK Baseline, and AR Fallback Strategy
+## ADR 001: Mobile Framework, Expo SDK Baseline, and AR Fallback Strategy
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -19,7 +19,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-002: Backend Architecture & Persistence
+## ADR 002: Backend Architecture & Persistence
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -35,7 +35,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-003: Pure Deterministic Energy Simulation Engine
+## ADR 003: Pure Deterministic Energy Simulation Engine
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -50,7 +50,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-004: Appliance Scheduling via Constraint Satisfaction (OR-Tools)
+## ADR 004: Appliance Scheduling via Constraint Satisfaction (OR-Tools)
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -65,7 +65,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-005: Workflow Automation Boundary (n8n vs Backend)
+## ADR 005: Workflow Automation Boundary (n8n vs Backend)
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -81,7 +81,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-006: Model Context Protocol (MCP) Server Architecture
+## ADR 006: Model Context Protocol (MCP) Server Architecture
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -97,7 +97,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-007: Visual Design Identity & Theme Architecture
+## ADR 007: Visual Design Identity & Theme Architecture
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -114,7 +114,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-008: Hardware and Telemetry Boundary (FYP-I vs FYP-II)
+## ADR 008: Hardware and Telemetry Boundary (FYP-I vs FYP-II)
 * **Status:** ACCEPTED  
 * **Date:** 28 October 2026  
 * **Context:**  
@@ -129,7 +129,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-009: Pin Expo SDK 57 for ViroReact Compatibility
+## ADR 009: Pin Expo SDK 57 for ViroReact Compatibility
 * **Status:** ACCEPTED. ViroReact has since been added by ADR-010, so points about it not being installed are history.
 * **Date:** 3 November 2026
 * **Context:**
@@ -146,7 +146,7 @@ This document records the architectural and engineering decisions governing Solv
 
 ---
 
-## ADR-010: Tracked AR with ViroReact, Capability-Gated
+## ADR 010: Tracked AR with ViroReact, Capability-Gated
 * **Status:** ACCEPTED for development. Not proven on a device.
 * **Date:** 3 November 2026
 * **Context:**
