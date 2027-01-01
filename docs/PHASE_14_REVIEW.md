@@ -1,4 +1,4 @@
-# Phase 14 — Simulated telemetry and incident operations
+# Phase 14  Simulated Telemetry and Incident Operations
 
 A typed TelemetryProvider interface and deterministic SimulationProvider generate 96 aligned synthetic observations from a saved simulation. PV/load units are kW and SoC is percent. Validation rejects nonfinite, negative and misaligned observations. Seeded none/PV-dropout/battery-drain/load-spike fixtures are explicit; unavailable PV/battery fixtures reject rather than invent readings. There is no connected inverter adapter.
 
