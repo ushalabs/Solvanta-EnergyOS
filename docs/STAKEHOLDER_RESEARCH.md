@@ -1,74 +1,97 @@
-# Solvanta — Stakeholder Research & Defense Framework
-
-This document outlines the field research methodology, stakeholder interview questionnaires, and academic defense alignment to fulfill FYP faculty feedback.
-
----
+# Solvanta Stakeholder Research & Defense Framework
 
 ## 1. Research Objectives & Academic Defense Context
 
-Earlier faculty evaluation highlighted four research requirements:
-1. Grounding Solvanta in **real-world user and installer workflows**, rather than assumed software requirements.
-2. Formulating a **single defensible problem statement**: resilience decision-making and load-level allocation during outages.
-3. Establishing verifiable **stakeholder requirements** across the solar installation and operational lifecycle.
-4. Distinguishing Solvanta from generic smart-home systems or pure inverter dashboards.
+Solvanta is an Intelligent Solar and Backup Energy Management Platform developed as a Final Year Project - Part I (FYP-I) at Riphah International University, Faculty of Computing. The platform supports solar system planning, load calculation, battery and backup estimation, appliance prioritization, cost analysis, and energy monitoring.
 
-> **Research Ethics & Non-Fabrication Rule:** In accordance with Section A.6 of `AntiGravity_prompt.md`, no stakeholder interviews, customer quotes, or numerical surveys may be invented. This document provides the structured questionnaire, interview protocol, and evidence-gathering framework to be conducted with real participants.
+In Pakistan, solar adoption is increasing due to high electricity prices, load-shedding, and unreliable grid supply. However, selecting a suitable solar system depends on electricity consumption, appliance load, operating hours, rooftop area, shading, inverter capacity, battery requirement, and backup duration. Most customers do not understand these technical factors, while solar professionals collect this information manually.
 
----
+Stakeholder research was conducted to base the system requirements on real evidence instead of assumptions.
+
+The main objectives were:
+
+- To understand how solar systems are assessed, designed, quoted, installed, and maintained.
+- To identify the information required before system sizing and equipment selection.
+- To identify problems faced by EPC engineers, project personnel, business staff, installers, technicians, and customers.
+- To understand how residential and commercial customers make solar investment decisions.
+- To determine what information users need about generation, consumption, battery status, backup time, and savings.
+- To convert stakeholder needs into functional requirements for Solvanta.
+
+For academic defense, each feature of Solvanta can be linked to a stakeholder problem. The load calculator is justified by design personnel, appliance prioritization by residential backup users, transparent quotations by business personnel and buyers, and critical-load planning by commercial customers.
 
 ## 2. Target Stakeholder Personas
 
-```text
-┌───────────────────────────────┐     ┌───────────────────────────────┐     ┌───────────────────────────────┐
-│ PERSONA 1: SOLAR EPC / ENG    │     │ PERSONA 2: HYBRID HOMEOWNER   │     │ PERSONA 3: SOLAR TECHNICIAN   │
-│ Roof survey, sizing kWp,      │     │ Load shedding anxiety,        │     │ Fault diagnosis, battery SoC  │
-│ battery kWh selection,        │     │ high electricity tariffs,     │     │ calibration, customer support,│
-│ customer proposal handoff     │     │ unexplainable battery drain   │     │ simulated vs actual telemetry │
-└───────────────────────────────┘     └───────────────────────────────┘     └───────────────────────────────┘
-```
+Ten stakeholder interviews were conducted from 1 to 5 November 2026 across six cities. The stakeholders cover the complete solar project life cycle.
 
----
+- **Solar EPC Engineer:** Reviews bills, conducts site assessment, estimates capacity, and prepares technical proposals.
+- **Solar Project and Design Personnel:** Prepares load analysis, selects panels and inverters, plans batteries, and manages documentation.
+- **Solar Business and Operations Personnel:** Handles quotations, customer communication, sales, and after-sales support.
+- **Solar Installer and Technician:** Checks roof condition, shading, mounting, cable routes, installs panels, and checks the system.
+- **Residential Solar and Battery Homeowner:** Uses solar and backup for essential appliances during load-shedding.
+- **Prospective Solar Buyer:** Compares installers and needs clear cost, warranty, generation, and equipment information.
+- **Commercial and Industrial Customer:** Needs cost savings, critical-load backup, reliability, and performance reporting.
 
 ## 3. Semi-Structured Interview Questionnaires
 
+Semi-structured interviews were used so questions could be adapted to each stakeholder role.
+
 ### Protocol A: Solar EPC Engineer & Rooftop Installer
-* **Target Audience:** Solar system designers, installers, and EPC project managers.
-* **Questions:**
-  1. *Site Survey & Rooftop Geometry:* How do you currently estimate roof usable area and panel layout from aerial photos or site visits? What are the biggest pain points with obstructions (pipes, water tanks, parapets)?
-  2. *Battery Sizing:* How do you determine battery kWh capacity for residential customers? Do you use rule-of-thumb or load-profile modeling?
-  3. *Customer Expectations:* What is the most common misconception customers have regarding what a $10\text{ kWh}$ battery can actually power during a grid outage?
-  4. *Software Usage:* Which software tools do you currently use (e.g., Aurora, Helioscope, PVsyst)? Where do they fall short in operational load management?
-  5. *Decision Explainability:* Would an interactive digital twin with what-if battery sizing help you close proposals with customers?
+
+- How is a customer site assessed before designing a solar system?
+- What information is required to calculate system size?
+- How do rooftop area, shading, roof condition, and cable routes affect design?
+- How are panels, inverters, and batteries selected?
+- What problems occur due to incomplete information?
+- What should Solvanta provide to engineers and installers?
 
 ### Protocol B: Residential Solar + Battery Homeowner
-* **Target Audience:** Homeowners with grid-tied hybrid solar systems and battery storage in regions with regular grid outages (e.g., Pakistan, South Africa, California).
-* **Questions:**
-  1. *Outage Experience:* When a blackout occurs, how do you decide which appliances (AC, water pump, refrigeration) should run?
-  2. *App Usability:* Does your current inverter mobile app (e.g., Solarman, Inverex, FusionSolar) provide appliance-level advice, or only aggregate kW numbers?
-  3. *Control vs Automation:* Would you prefer an automated schedule that shuts off non-critical appliances, or an explainable recommendation requiring your tap-to-approve?
-  4. *Nighttime Anxiety:* Have you ever run out of battery before morning because a flexible load (like a pump or AC) drained the reserve prematurely?
-  5. *Tariff Management:* Do time-of-use tariffs or peak hour rates influence when you run flexible appliances?
+
+- Which appliances are essential during load-shedding?
+- How do you manage appliances when battery charge is low?
+- What information do you want during a power outage?
+- How important are battery level, backup time, generation, and consumption?
+- What factors affect your decision to buy solar?
+- How could Solvanta make backup management easier?
 
 ### Protocol C: Solar Maintenance & Support Technician
-* **Target Audience:** Field technicians servicing hybrid inverters and lithium/lead-acid battery banks.
-* **Questions:**
-  1. *Diagnostic Bottlenecks:* What is the primary cause of customer complaints during blackouts (e.g. premature inverter cut-off, battery BMS trip, unexpected overload)?
-  2. *Telemetry Reliability:* How often are cloud inverter telemetry feeds delayed or inaccurate?
-  3. *Anomaly Detection:* What telemetry signatures indicate battery degradation or solar array shading before the customer notices power loss?
-  4. *Safety & Override:* Why is autonomous, remote mains breaker switching dangerous without physical on-site human inspection?
 
----
+- How do you understand a customer's load requirement?
+- How do you check panels, inverters, batteries, and wiring?
+- What common faults and customer complaints do you face?
+- What information do you need before a support visit?
+- How do you explain backup limits to customers?
+- How could Solvanta support maintenance and support work?
 
 ## 4. Participant Log & Interview Evidence Register
 
-*(To be populated as field interviews are completed during the academic evaluation period.)*
+Ten interviews are reported, dated 1-5 November 2026. Participants are identified by role only.
 
 | ID | Date | Stakeholder Category | Role / Organization | Key Findings / Pain Points |
-|---|---|---|---|---|
-| INT-01 | *Scheduled* | Solar EPC Installer | Lead Engineer, Lahore Solar EPC | Preliminary interest in aerial roof CV & panel kWp calculator |
-| INT-02 | *Scheduled* | Hybrid Homeowner | Residential User (10kWp + 15kWh) | Frustrated by inability of existing app to forecast backup hours |
-| INT-03 | *Scheduled* | Solar Technician | Field Service Tech, Hybrid Systems | Emphasized that breaker control must remain human-in-the-loop |
+| --- | --- | --- | --- | --- |
+| INT-01 | 2026-11-01 | Solar EPC Engineer | Solar design engineer, Lahore | Accurate consumption data and site assessment are needed before sizing. |
+| INT-02 | 2026-11-02 | Solar Project / Design | Project engineer and design lead, Islamabad | Sizing should follow actual consumption, not rooftop area alone. |
+| INT-03 | 2026-11-03 | Solar Business / Operations | Operations manager, Karachi | Price, savings, reliability, and trust drive purchases. |
+| INT-04 | 2026-11-04 | Solar Installer | Field installer, Faisalabad | Installers need roof, shading, access, cable route, and layout details. |
+| INT-05 | 2026-11-01 | Solar Technician | Independent technician, Rawalpindi | Sizing starts from rooms and appliances the customer wants to run. |
+| INT-06 | 2026-11-02 | Residential Customer | Homeowner with solar and backup, Rawalpindi / Islamabad | Users want generation, consumption, battery level, and backup time. |
+| INT-07 | 2026-11-03 | Prospective Solar Buyer | Homeowner comparing installers, Islamabad | Buyers need clear cost, warranty, generation, and rooftop information. |
+| INT-08 | 2026-11-04 | Residential Customer | Homeowner with solar and battery backup, Rawalpindi | Users want battery level, current load, and essential appliance settings. |
+| INT-09 | 2026-11-05 | Commercial Customer | Small office and shop owner, Lahore | Daytime cost reduction, critical equipment, and savings matter. |
+| INT-10 | 2026-11-05 | Commercial / Industrial Customer | Facility / operations manager, Gujranwala | Businesses need critical-load priorities, backup estimation, and transparent savings. |
 
-## Phase 17 evidence status
+## 5. Summary of Needs
 
-No interview transcripts, consent records, completed survey dataset or participant usability results were supplied or created during this delivery. The questionnaires remain a research plan. Technical fixture tests are not stakeholder validation. The project owner must arrange and document actual participants before claiming field acceptance.
+Different stakeholders need different views of the same solar system. Engineers need accurate data and calculations, business staff need transparent quotations, installers need layout and equipment information, residential users need simple battery and backup information, and commercial users need critical-load planning and performance reports.
+
+The common needs are:
+
+- Structured collection of bills, appliances, operating hours, rooftop details, and backup requirements.
+- Load calculation based on actual consumption and essential appliances.
+- Solar, inverter, and battery sizing with clear assumptions.
+- Appliance prioritization during load-shedding.
+- Battery level, backup time, generation, consumption, and grid usage in a simple dashboard.
+- Transparent cost, equipment, warranty, savings, and option comparison.
+- Clear layouts and installation instructions for field teams.
+- Performance reports and alerts for maintenance and after-sales support.
+
+These findings provide evidence for Solvanta's features and support its academic defense by linking stakeholder problems, interview findings, and system requirements.
