@@ -1,36 +1,36 @@
-# Solvanta — Agent Handoff & Phase Coordination Log
+# Solvanta Agent Handoff & Phase Coordination Log
 
 This document records chronological handoffs between engineering agents, autonomous roles, and user approvals.
 
 ---
 
-### Phase 00 — 28 October 2026
+### Phase 00  28 October 2026
 - **Status:** APPROVED BY USER (28 Oct 2026)
 - **Commit SHA:** 50140d3 on main and phase/00-repo-audit
 - **Actions:** ADB added to User PATH; README team members anonymized; initial specifications, ADRs, test plan, competitor matrix committed.
 
 ---
 
-### Phase 01 — 28 October 2026
+### Phase 01  28 October 2026
 - **Status:** APPROVED BY USER (28 Oct 2026)
 - **Commit SHA:** d8c918a on main and phase/01-mobile-theme
 - **Actions:** Built reference-matched neon mobile design system (7 screens, floating 5-tab dock, Dark default / Light option); executed 10 tests and TypeScript compile; verified live on Android emulator Downshift_Phase1 and web; captured 11+ UI screenshots in docs/ui-evidence/android/.
 
 ---
 
-### Phase 02 Initial Review Corrections — 29 October 2026
+### Phase 02 Initial Review Corrections 29 October 2026
 - **Status:** Merged to main via PR #3 (SHA: af01159).
 
 ---
 
-### Phase 02 Final Reviewer & Safety Corrections — 29 October 2026
+### Phase 02 Final Reviewer & Safety Corrections 29 October 2026
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** fix/phase-02-final-corrections
 - **Review Baseline:** f4cfd29
 - **Review & Safety Corrections Implemented:**
   1. **Strict Database Isolation & make_url() Parsing:** Parsed DATABASE_URL using SQLAlchemy's make_url(). Required BACKEND_ENV=test. Enforced that the parsed database name must equal the dedicated test database name ('solvanta_test_db'), preventing false passes when 'test' appears in username, password, or host.
-  2. **Alembic Pre-Migration Guardrails:** Enforced that POSTGRES_DB and DATABASE_URL match exactly before any migration can execute, both in config settings and directly in alembic/env.py.
+  2. **Alembic Pre Migration Guardrails:** Enforced that POSTGRES_DB and DATABASE_URL match exactly before any migration can execute, both in config settings and directly in alembic/env.py.
   3. **Destructive Migration Regression Test:** Added regression test proving that when POSTGRES_DB=solvanta_test_db but TEST_DATABASE_URL points to a production-named database, destructive migrations (command.downgrade) are intercepted by the safety guardrail and cannot execute.
   4. **Concurrent Organization Registration Flush:** Wrapped db.flush() inside transaction IntegrityError handling in auth.py; verified concurrent duplicate organization registrations reliably return HTTP 409 Conflict.
   5. **Ledger & Status Consistency:** Cleaned docs/PHASE_APPROVALS.md and docs/STATUS.md of merge markers and duplicate contradictory rows. Set baseline SHA to f4cfd29.
@@ -43,7 +43,7 @@ This document records chronological handoffs between engineering agents, autonom
 - **User Approval Status:** **APPROVED BY USER** (PR #5 merged to main `472fc4c`)
 ---
 
-### Phase 03 — Building & Equipment Configuration Models — 29 October 2026
+### Phase 03  Building & Equipment Configuration Models — 29 October 2026
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** phase/03-building-models
@@ -69,7 +69,7 @@ This document records chronological handoffs between engineering agents, autonom
 
 ---
 
-### Phase 03 Independent Review Corrections — 29 October 2026
+### Phase 03 Independent Review Corrections 29 October 2026
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** `phase/03-building-models`
@@ -95,50 +95,50 @@ This document records chronological handoffs between engineering agents, autonom
      - Live Android Evidence: Captured 6 live screenshots from `emulator-5554` (`Downshift_Phase1`) into `docs/ui-evidence/phase3/`.
 
 
-### Phase 3 LAN fix — Codex, 29 October 2026
+### Phase 3 LAN fix  Codex, 29 October 2026
 - Root cause: actual process command was `uvicorn app.main:app --reload`, listening on 127.0.0.1:8000. The screenshot IP was correctly assigned to Wi-Fi; the backend was inaccessible there.
 - Restarted via the repo launcher on 0.0.0.0; readiness and demo authentication succeeded using the Wi-Fi address.
 - Removed the local pinned API IP. Client now follows Expo hostUri on each request, with explicit URL override retained for hosted APIs. Added changing-network and React Native cancellation regressions; emulator preview reverses API and Metro ports.
 - Validation: 21 backend tests, 25 mobile tests, TypeScript clean. Physical phone follow-up remains user validation; no claim that Wi-Fi isolation was tested remotely.
 - User explicitly authorized continuation through Phase 6, end-of-phase validation and commit/push after each phase. This supersedes earlier per-phase approval gates through 6.
 
-### Phase 4 — Codex
+### Phase 4  Codex
 Implemented measured roof geometry and persisted placement. See PHASE_04_REVIEW.md for validation and limitations. Optional CV proposals remain omitted; manual geometry is functional.
 
-### Phase 5 — Codex
+### Phase 5  Codex
 PV design and 24-hour typed generation profile added. See PHASE_05_REVIEW.md. User authorized continuation through Phase 6.
 
-### Phase 6 — Codex
+### Phase 6  Codex
 Saved appliance CRUD, validated run windows and interruption limits, and separate scenario selections with server-calculated demand. See PHASE_06_REVIEW.md. No physical switching implemented.
 
-### Branch integration — 29 October 2026
+### Branch Integration  29 October 2026
 Phase 4 dedicated branch phase/04-roof-geometry merged to main at 5152a0a (original Phase 4 content had already entered via PR #7). Phase 5 branch phase/05-pv-generation merged at 9996bf3. Phase 6 branch phase/06-appliance-twin merged at b2bd4ec. All three branches were pushed before their dedicated merge commits.
 
-### Phase 7 — Codex
+### Phase 7  Codex
 Deterministic quarter-hour energy balance, saved input snapshots and trace, authenticated history and mobile interval replay. Validation: 47 backend / 29 mobile tests, TypeScript and web export. See PHASE_07_REVIEW.md.
 
-### Phase 8 — Codex
+### Phase 8  Codex
 Deterministic configured/latest-simulation forecast providers with explicit provenance and shortage projection, low-data fallback and mobile PV/load chart. No trained-model accuracy claimed. Full suite: 50 backend, 29 mobile tests, TypeScript and web export. See PHASE_08_REVIEW.md.
 
-### Phase 9 — Codex
+### Phase 9  Codex
 OR-Tools minute-resolution scheduling, independent validator, saved schedules and mobile timeline. Branch phase/09-appliance-scheduling; 55 backend and 29 mobile tests, TypeScript and web export pass. See PHASE_09_REVIEW.md. Current five-hour allowance was 94% consumed at phase-end; Phase 10 is unstarted and remains authorized for continuation.
 
-### Phase 10 — Codex
+### Phase 10  Codex
 Critical-reserve dispatch with identical-baseline comparison, immutable saved inputs/results, interval explanations and mobile comparison/history. 59 backend tests, 29 mobile tests, TypeScript and web export pass. See PHASE_10_REVIEW.md.
 
 ### Phase 11 — Codex
 Three immutable configuration alternatives, expiring revision-controlled plan approval, idempotency, concurrent action serialization, audit, linked simulation and verified/failed results. 64 backend tests / 29 mobile tests, TypeScript and web export pass. See PHASE_11_REVIEW.md.
 
-### Phase 12 — Codex
+### Phase 12  Codex
 Saved-trace digital twin playback, speed, seek, source flow, requested appliance activity and measured roof fallback implemented. 31 mobile tests, TypeScript and web export pass. Native AR remains blocked: Viro 3.0.3 peer metadata excludes Expo 58; ADB reported no devices. Exact evidence and unblock steps are in AR_COMPATIBILITY.md and PHASE_12_REVIEW.md. No native AR completion is claimed.
 
-### Phase 13 — Codex
+### Phase 13  Codex
 User deferred AR/VR and GUI overhaul until the end and authorized continuation through Phase 17. Three n8n workflows verified on 2.45.6 with restart during durable wait, two approved/verified paths and one rejected path. Evidence in docs/evidence/phase13/n8n-executions.json. Backend 65 / mobile 31 tests, TypeScript and web export pass.
 
-### Phase 14 — Codex
+### Phase 14  Codex
 Persisted simulated telemetry, deterministic anomaly fixtures/rules, incident evidence, scheduled n8n incident polling and post-plan synthetic verification. 71 backend / 31 mobile tests, TypeScript and web export pass. Live evidence in docs/evidence/phase14/detector-workflow.json. Native AR and GUI overhaul remain deferred by user.
 
-## 29 October 2026 — Current delivery authorization
+## 29 October 2026  Current delivery authorization
 
 The user explicitly authorized sequential implementation through Phase 17, separate phase branch pushes and merges to main, with full validation at each phase boundary. This supersedes the earlier LOCKED planning rows and per-phase stop instructions. It is delivery authorization, not a claim of manual acceptance. AR/VR, final GUI overhaul and APK/dev-client packaging are explicitly deferred.
 
@@ -146,6 +146,6 @@ Phase 15: integrated workflow audit delivered on `phase/15-integration-audit`; 7
 
 Phase 16: delivered on `phase/16-mcp-operations` under continued user authorization; 77 backend/34 mobile tests and actual nine-tool MCP stdio smoke passed. See `PHASE_16_REVIEW.md`. Phase 15 delivery `ea0344a`, main merge `1710053`. Manual acceptance and deferred native work are not implied.
 
-### Phase 17 — Source/API/Expo candidate handoff
+### Phase 17  Source/API/Expo candidate handoff
 
 Fresh clone/new Python and npm environments, empty isolated PostgreSQL migration/repeat seed, 77 backend/34 mobile tests, TypeScript and web export passed. Isolated numerical demo and actual nine-tool MCP client passed. Final existing-n8n approval/rejection/restart verification passed. A runner-dependent isolation unit test was fixed in a7c752e. Evidence is in docs/evidence/phase17; exact limits and reproduction are in RELEASE_HANDOFF.md and PHASE_17_REVIEW.md. Phase 16 delivery 8cba51c, main merge 314f8c8. Native AR/VR, GUI overhaul and packaging are deferred by the user; no manual stakeholder acceptance is invented. Phase-by-phase commits are consolidated in DELIVERY_LEDGER.md.
