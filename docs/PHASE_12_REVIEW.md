@@ -1,4 +1,4 @@
-# Phase 12 — Digital twin replay and native AR gate
+# Phase 12  Digital Twin Replay and Native AR Gate
 
 Saved energy traces drive play/pause, speed, seek, restart, accessible interval adjustment, source-flow values, served demand, unmet critical energy, battery state and requested appliance activity. Partial runtime intervals come from the saved snapshot, not current equipment edits. Activity labels distinguish requested runtime from aggregate served energy because individual-device service cannot be inferred from aggregate unmet load. Saved plan simulation runs appear in the same history.
 
