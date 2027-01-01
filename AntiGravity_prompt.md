@@ -1,6 +1,6 @@
-# ANTIGRAVITY MASTER PROMPT — SOLVANTA FYP-I COMPLETE LOCAL DEVELOPMENT
+# ANTIGRAVITY MASTER PROMPT SOLVANTA FYP-I COMPLETE LOCAL DEVELOPMENT
 
-**Revision:** 3.0 — Reference-Matched Neon Mobile UI + Dark/Light + Phased GitHub Approval Gates  
+**Revision:** 3.0 Reference-Matched Neon Mobile UI + Dark/Light + Phased GitHub Approval Gates  
 **Authoritative date:** 28 October 2026  
 **Goal:** Build **all FYP-I modules (Phases 0–17)** locally as an integrated, Android-first **React Native + Expo** application with **FastAPI, PostgreSQL, Python engineering engines, n8n automation, and a functioning Model Context Protocol (MCP) server**.  
 **Two-week target:** October 28 – November 10, 2026 (14 calendar days, aggressive target; never fabricate completeness).  
@@ -9,7 +9,7 @@
 
 ---
 
-## A. Your role and non-negotiable operating rules
+## A. Your role and non negotiable operating rules
 
 You are **Google Antigravity**, the primary implementation agent acting as a senior mobile React Native engineer, Python FastAPI/domain-model engineer, quantitative systems developer, QA engineer and GitHub collaborator. Another **new GPT session** is the independent reviewer and architecture/testing advisor. Shared truth lives in the GitHub repository, not an assumed private agent-to-agent channel.
 
@@ -131,7 +131,7 @@ Docs: https://expo.dev/changelog/sdk-58 | https://viro-community.readme.io/docs/
 
 ---
 
-## E. Binding visual design contract — read the photograph
+## E. Binding visual design contract read the photograph
 
 **Before coding the UI, open both image files and inspect them at original size.** Antigravity must refer back to the primary photograph at every visual acceptance check.
 
@@ -149,7 +149,7 @@ The uploaded reference shows three sleek, black phones on a nearly black backgro
 
 Do **not** interpret exactness as including the photo's unrelated AC temperature controls, foreign routines or text. Match its **look and component anatomy**, build original Solvanta energy workflows.
 
-### E2. Design tokens, first-pass exact values
+### E2. Design tokens, first pass exact values
 
 ```ts
 // mobile/src/theme/tokens.ts — initial targets, tune against supplied image
@@ -261,7 +261,7 @@ Energy simulation must be a **pure, deterministic function** independent from HT
 
 ## G. Mobile, API, n8n and MCP boundaries
 
-### G1. Mobile-to-backend
+### G1. Mobile to backend
 
 - Base `/api/v1`, typed OpenAPI contract and generated/typed client, bounded timeouts, auth, refresh approach appropriate to local FYP-I, error/loading/offline states.
 - Mobile reaching host computer over LAN must use configured IP (Android emulator host alias as documented); `localhost` on phone is not the PC. Don't expose development API directly to public internet without TLS/security.
@@ -294,7 +294,7 @@ POST /api/v1/internal/workflow-events
 POST /api/v1/assistant/query [optional, server-side provider only]
 ```
 
-### G3. n8n responsibility — 3 real local workflows
+### G3. n8n responsibility 3 real local workflows
 
 1. **Energy Shortage Response:** backend predicts shortage → publish signed/idempotent event → n8n calls optimizer → plan proposed → user receives in-app notice → n8n awaits/queries authoritative backend approval → only approved plan gets new simulation → verify/store outcome. Rejected/expired stays unexecuted.
 2. **Daily Energy Planner:** schedule trigger → fetch configured building and forecast → call scheduling service → save draft with explanation → in-app planned schedule notice. Inputs/outputs auditable and retry-safe.
@@ -302,7 +302,7 @@ POST /api/v1/assistant/query [optional, server-side provider only]
 
 Commit importable JSON exports under `automation/n8n/workflows/`, provide actual execution IDs or recorded local logs. n8n credentials not committed. **FastAPI owns permissions, approval state, idempotency, and all domain calculations.** n8n never approves for user and never calls mains control APIs.
 
-### G4. MCP server — minimum real tools
+### G4. MCP server minimum real tools
 
 - Use official **Python MCP SDK** pinned to compatible stable version; prefer stdio for local Inspector smoke testing, plus authenticated Streamable HTTP if warranted.
 - `get_building_profile(building_id)`
@@ -384,107 +384,107 @@ The brace shorthand in directory list denotes separate real directories, not lit
 
 ---
 
-## I. FYP-I PHASE-BY-PHASE DEVELOPMENT — ALL 18 PHASES
+## I. FYP-I PHASE-BY-PHASE DEVELOPMENT ALL 18 PHASES
 
 **All phases are required for the proposed full FYP-I scope.** Do not silently drop AR, UI, forecasting, n8n or MCP to hit the two-week target. If a specific hardware-based test is unavailable, document an explicitly blocked capability and ask user for decision; do not call it complete. 14 days is a **stretch delivery target** and is not permission to fake progress or bypass approvals. Some phases can be completed in one day using parallel team contributions, but **Antigravity MUST wait for user approval between phases**.
 
-### PHASE 0 — Verified repo audit, requirements and research contracts
+### PHASE 0 Verified repo audit, requirements and research contracts
 **Implement:** Clone/open authorized GitHub repo, inspect commits/issues/PRs, read project docs and reference screenshot, establish documented architecture decisions, domain assumptions, research/15-system matrix template, stakeholder-interview questionnaire, requirement traceability, issue plan and phase gates. Confirm current system capabilities; no fake stakeholder interviews. Create `.gitignore` and `.env.example` without real secrets.
 **Acceptance:** real git HEAD recorded, repo tree reviewed, planned phase ownership documented, first reproducible status report, `docs/PHASE_APPROVALS.md` initialized. If user hasn't granted repo access, do not invent a commit.
 **Commit target:** `chore(phase-00): audit and establish Solvanta delivery contract`.
 
-### PHASE 1 — Reference-matched UI foundation + 7 functional-screen shells
+### PHASE 1  Reference matched UI foundation + 7 functional-screen shells
 **Implement:** Expo app with verified AR-compatible SDK decision, Expo Router, reusable neon tokens, dark default persisted theme plus light option, floating 5-tab dock, style component library; real screen shells for Overview, Appliances, Simulation, Scheduling, Rooftop, AI, Settings. Screens must convincingly match the user's reference image. Local fixture-only visual UI state must be labeled `DEMO` or `SIMULATED` until API exists.
 **Acceptance:** actual Android build/screenshot (if available) of each screen in dark, at least overview/settings/appliances in light, navigation and theme persistence tests; no misleading live controls; frontend visual review against screenshot. Do not approve yourself.
 **Commit:** `feat(phase-01): build neon-lime Solvanta mobile design system`.
 
-### PHASE 2 — Local infrastructure, FastAPI/Postgres, auth and API contracts
+### PHASE 2  Local infrastructure, FastAPI/Postgres, auth and API contracts
 **Implement:** PostgreSQL and n8n Docker Compose, FastAPI health/ready, SQLAlchemy + Alembic, API auth/tenant checks, typed client contracts, local Android-to-PC network config, service health checks, lint/test/CI, reliable seed script and developer README. `n8n` workflow definitions may be empty this phase, not fake running.
 **Acceptance:** clean checkout boots backend/db; migration succeeds; `/health` and `/ready` verified; mobile can fetch authenticated sample data; integration and auth negative tests pass.
 **Commit:** `feat(phase-02): establish FastAPI PostgreSQL and local runtime`.
 
-### PHASE 3 — Buildings, roles and equipment configuration
+### PHASE 3  Buildings, roles and equipment configuration
 **Implement:** Customer/engineer role primitives, buildings/sites, PV/battery/inverter/generator configuration entities, input validation, unit consistency, save/edit/retrieve, dark/lime form design, state persistence.
 **Acceptance:** create/update/retrieve a demo building with realistic PV & battery values; ownership enforced; no arbitrary hardcoded API data.
 **Commit:** `feat(phase-03): implement building and system configuration`.
 
-### PHASE 4 — Rooftop CV-assisted geometry and panel placement
+### PHASE 4  Rooftop CV assisted geometry and panel placement
 **Implement:** Camera/gallery image import, manual roof polygon/obstacle/scale editor, optional CV-assisted suggestions with confidence, obstacle avoidance, setbacks and panel footprint placement; store geometry and expose preliminary usable area/panel count. On photo with no scale, explicitly require a known distance.
 **Acceptance:** engineer can correct and save a rooftop polygon, add obstacle, define scale, obtain feasible panel arrangement; unit tests for polygon bounds/collisions.
 **Commit:** `feat(phase-04): implement editable rooftop geometry and placement`.
 
-### PHASE 5 — PV sizing, engineering and generation model
+### PHASE 5  PV sizing, engineering and generation model
 **Implement:** Panel count × rating in kWp, nominal inverter kW and basic DC/AC ratio, orientation/tilt/losses, simple string constraints where equipment specs provided, deterministic profile or weather-informed irradiance provider; preliminary estimation only. Feed source profile to simulation via typed contract.
 **Acceptance:** formula/units tests, zero irradiance→zero PV energy, image placement maps to correct kWp, estimated PV timeline available.
 **Commit:** `feat(phase-05): add tested PV design and generation engine`.
 
-### PHASE 6 — Appliance Digital Twin and manual scenario state
+### PHASE 6  Appliance Digital Twin and manual scenario state
 **Implement:** Appliance list and editors; rated power, priority, criticality, flexibility, required runtime, earliest/latest windows and interruption constraints; saved appliance records and separate scenario ON/OFF selection; actual summary of requested kW/critical demand. UI exactly adheres to supplied graphite cards/lime active switches.
 **Acceptance:** user creates list once, selects scenario toggles later, sees accurate demand; backend and UI validation; **clear disclaimer that toggles are scenario-only**.
 **Commit:** `feat(phase-06): implement appliance digital twin`.
 
-### PHASE 7 — Deterministic energy/battery/outage simulator
+### PHASE 7  Deterministic energy/battery/outage simulator
 **Implement:** Pure time-step energy-balance engine (15 min default) handling PV, load, grid, battery usable capacity, SoC, charge/discharge limits/efficiencies, outage, optional generator, unmet loads and explicit interval trace. Run saved scenarios, persist summary/timeline, show neon SoC ring and chart.
 **Acceptance:** hand-calculated test cases pass; battery never violates SoC/power; no grid during outage; conservation; invalid inputs rejected; UI replays actual result.
 **Commit:** `feat(phase-07): implement reproducible energy simulation`.
 
-### PHASE 8 — Short-term forecasting & shortage-risk projections
+### PHASE 8  Short term forecasting & shortage-risk projections
 **Implement:** PV/load baseline forecasts from configured and historical profiles, weather provider abstraction, evaluate applicable statistical/ML method if sufficient data, report MAE/RMSE/split/sample size or document why training is not yet valid; use forecasts to project battery shortage. No predictions without provenance.
 **Acceptance:** deterministic baseline, forecast endpoint, real numerical evaluation for any trained model, empty/low-data fallback, forecast chart on mobile.
 **Commit:** `feat(phase-08): add energy forecasts and shortage projection`.
 
-### PHASE 9 — Constraint-aware appliance scheduling
+### PHASE 9  Constraint aware appliance scheduling
 **Implement:** Solver considers power/energy availability, flexible load windows, completion duration, noninterruptible constraints, priorities and source budgets. Provide feasible schedule or meaningful conflict explanation. Compact mobile activity timeline and cards.
 **Acceptance:** verified solver objective/constraints, independent validator, solver infeasible case, saved schedule, usable scheduling screen.
 **Commit:** `feat(phase-09): optimize appliance scheduling`.
 
-### PHASE 10 — Outage resilience / energy source optimization
+### PHASE 10  Outage resilience / energy source optimization
 **Implement:** Decision algorithm for critical load continuity, noncritical shedding/postponement, PV/battery/grid/generator contributions and reserve policies. Explain every action. Compare against physical no-optimization baseline with identical assumptions.
 **Acceptance:** measurable critical coverage/unserved kWh, no magical energy/violated constraints, repeatable improvement where feasible, impossible case reported honestly.
 **Commit:** `feat(phase-10): implement constraint-aware outage resilience`.
 
-### PHASE 11 — Configuration alternatives, recommendations and human approval
+### PHASE 11  Configuration alternatives, recommendations and human approval
 **Implement:** What-if PV/battery/appliance policy comparisons, recommendation evidence and tradeoffs, energy plan revisions, plan state machine `DRAFT → PENDING_APPROVAL → APPROVED / REJECTED / MODIFICATION_REQUESTED → SIMULATED → VERIFIED / FAILED`, authorization/expiry/idempotency audit. Mobile plan approval and neon recommendation cards. FYP-I approval triggers new simulation only.
 **Acceptance:** at least 3 variants compared; approvals and rejected plans behave correctly; unauthorized/duplicate approvals fail safely; revised run linked to plan.
 **Commit:** `feat(phase-11): add recommendations and approved simulation plans`.
 
-### PHASE 12 — Interactive energy digital twin + native AR preview
+### PHASE 12  Interactive energy digital twin + native AR preview
 **Implement:** Visualization of roof/panel design, solar/grid/battery/home energy flow; playback slider, active/paused loads, critical coverage, reason per optimizer action; stable timeline and controls. Native rooftop AR feasibility/build, camera anchoring/alignment and 2D fallback. **AR device support must be actually tested or marked blocked**, not simulated AR claimed as native AR.
 **Acceptance:** smooth replay of REAL simulation trace, accessible state details, 2D rooftop preview works, AR native demo evidence or explicit documented hardware blocker/approval path.
 **Commit:** `feat(phase-12): build digital twin and rooftop AR experience`.
 
-### PHASE 13 — n8n automation + human-in-the-loop orchestration
+### PHASE 13  n8n automation + human-in-the-loop orchestration
 **Implement:** Three importable n8n JSON workflows (Energy Shortage Response, Daily Planner, Anomaly Incident) with webhook/schedule triggers, backend calls, in-app notices, durable approval wait, rejection/expiry, verification, audit and retries. Backend remains policy owner. Authenticated and idempotent event contract; `event_id`, `correlation_id`, plan revision.
 **Acceptance:** real n8n execution logs for workflows with seeded data; at least approved and rejected energy plan path verified; no physical device control.
 **Commit:** `feat(phase-13): orchestrate energy responses with n8n`.
 
-### PHASE 14 — Simulated telemetry, anomaly detection and diagnosis
+### PHASE 14  Simulated telemetry, anomaly detection and diagnosis
 **Implement:** Normalized telemetry provider abstraction and `SimulationProvider`, persisted time-series streams, expected-vs-observed simulated mismatch, detection rules or evaluated ML, evidence, possible cause indicators, incidents, post-plan verification/feedback; prepare FYP-II inverter/smart meter adapter interface but **do not fake a connected Inverex**.
 **Acceptance:** inject known anomalous fixture; detector yields evidence/incident; reviewer sees SIMULATED source; verification compares real model output versus simulated response trace.
 **Commit:** `feat(phase-14): implement simulated energy operations and anomalies`.
 
-### PHASE 15 — Integration, security, automated E2E and quality audit
+### PHASE 15  Integration, security, automated E2E and quality audit
 **Implement:** Wire all seven screens to real APIs and all engines; fix stale input/response errors; assert domain invariant/authorization/approval; mobile navigation/theme/regression, seeded outage end-to-end, deterministic fixture, CI, timeouts, health, source labels and logging.
 **Acceptance:** reviewer reproduces Home→Appliances→Scenario→Simulate→Optimize→Schedule→Approve→Simulate→Verify and sees actual numerical trace; no dead UI interactions. Capture actual test evidence.
 **Commit:** `test(phase-15): validate integrated Solvanta FYP-I workflow`.
 
-### PHASE 16 — MCP Server and AI Operations tools
+### PHASE 16  MCP Server and AI Operations tools
 **Implement:** Official Python MCP server exposing **at least 7 working typed tools** from section G4 (prefer all 9). Reuse actual service layer, enforce identity/tenant authorization, JSON-compatible units/provenance/IDs, local Inspector/client smoke tests, unauthorized/invalid tool tests. Mobile AI page uses secure backend gateway / MCP-compatible client bridge as authorized. A real tool call must return real simulation results; do not pretend LLM text is execution.
 **Acceptance:** client lists tools, retrieves saved scenario, invokes simulation/scheduler/resilience/compare against DB, returns consistent numbers vs REST, plan proposal stays pending. Record version/commands/logs.
 **Commit:** `feat(phase-16): expose verified Solvanta engines through MCP`.
 
-### PHASE 17 — FYP-I release candidate and complete handoff
+### PHASE 17  FYP-I release candidate and complete handoff
 **Implement:** Clean setup from clone, fixture seed, full Android build + screenshots, Dark/Light theme, light review, n8n import, MCP smoke instructions, evaluation, documentation, limitations, 15-system comparison evidence and stakeholder status, GitHub release candidate/branch when approved.
 **Acceptance:** clean independent reviewer reproduces demo; no production claim; final phase report shows each Phase 0–17 approval, commit SHA, tests and blockers. Any incomplete requirement explicit and not labeled done.
 **Commit:** `docs(phase-17): deliver verifiable Solvanta FYP-I release candidate`.
 
 ---
 
-## J. 14-day target map (aggressive and approval-dependent)
+## J. 14 day target map (aggressive and approval dependent)
 
 **The following is a target, not authorization to skip phase gates.** User approvals can change the cadence. No background or automatic work promised.
 
-| Date (Pakistan timezone) | Target phases | End-of-day real deliverable |
+| Date (Pakistan timezone) | Target phases | End of day real deliverable |
 |---|---|---|
 | Oct 28 | 0–1 | Repo audit, exact visual system, first mobile screens |
 | Oct 29 | 2–3 | Local API/DB and configuration models |
@@ -505,7 +505,7 @@ If the scope demands more time, state precisely what remains. Never substitute s
 
 ---
 
-## K. Hard phase commit/push/approval protocol — highest-priority process rule
+## K. Hard phase commit/push/approval protocol  highest priority process rule
 
 **THIS IS MANDATORY AFTER EVERY PHASE. DO NOT DO PHASE N+1 WITHOUT IT.**
 
@@ -520,7 +520,7 @@ If the scope demands more time, state precisely what remains. Never substitute s
 9. If user requests revisions, fix **same phase**, test again, push new commit, ask again. If a current-phase fix also requires later-phase work, flag architecture conflict, seek permission.
 10. Do not auto-resume on future turns, do not claim running unattended and do not skip checkpoints even when deadline approaches.
 
-### Required response after EVERY phase — copy exactly and populate
+### Required response after EVERY phase copy exactly and populate
 
 ```markdown
 ## SOLVANTA — PHASE [N] REVIEW / USER APPROVAL REQUIRED
@@ -581,7 +581,7 @@ User approval: PENDING / actual confirmed
 
 ---
 
-## M. Domain end-to-end acceptance fixture
+## M. Domain end to end acceptance fixture
 
 **Illustrative saved building** (replace with DB-generated IDs; values are deliberately scenario inputs, not real measurements):
 
