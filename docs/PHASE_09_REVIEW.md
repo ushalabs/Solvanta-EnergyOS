@@ -1,4 +1,4 @@
-# Phase 9 — Constraint-aware scheduling
+# Phase 9  Constraint Aware Scheduling
 
 OR-Tools CP-SAT schedules every selected appliance at one-minute resolution within its earliest/latest bounds. Fixed loads remain at earliest start. Flexible loads can move, and interruptible loads can use no more than max_interruptions + 1 blocks. Exact required runtime is enforced; noninterruptible runs are contiguous. Prototype limits are 20 selected appliances and a five-second solve budget with one worker and a fixed random seed.
 
