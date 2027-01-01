@@ -1,4 +1,4 @@
-# Phase 10 — Outage resilience
+# Phase 10  Outage Resilience
 
 A deterministic reserve heuristic protects battery energy against the remaining critical deficit. Critical loads can still discharge to the physical reserve; noncritical battery service uses only energy above the estimated future need. PV, grid, generator, charging, discharge, export and curtailment remain governed by the same Phase 7 physics. The future reserve estimate ignores future surplus charging and generator support, so it is conservative rather than globally optimal.
 
