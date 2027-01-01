@@ -1,5 +1,7 @@
-> **DESIGN & EXECUTION AMENDMENT 28 OCT 2026**  
-> **Required:** Read `UI_DESIGN_SPEC.md` and open `design/reference/Neon_Smart_Home_Reference.png` before any mobile work. Match the user's near-black/charcoal/acid-lime design, floating navigation dock and include functional Settings → Light Mode (Dark default). The new `AntiGravity_prompt.md` is the authoritative Part-1 implementation contract. **After every Phase 0–17: test → commit → PUSH to GitHub → produce evidence → ASK user to approve → STOP until approved.** Production/hardware integrations remain FYP-II. All phases are requested; never silently drop features to meet the two-week stretch date.
+# DESIGN & EXECUTION AMENDMENT (28 OCT 2026)
+
+**Required:** Read UI_DESIGN_SPEC.md and open design/reference/Neon_Smart_Home_Reference.png before any mobile work. Match the user's near-black/charcoal/acid-lime design, floating navigation dock and include functional Settings → Light Mode (Dark default). The new AntiGravity_prompt.md is the authoritative Part-1 implementation contract. 
+**After every Phase 0–17:** test → commit → PUSH to GitHub → produce evidence → ASK user to approve → STOP until approved. Production/hardware integrations remain FYP-II. All phases are requested; never silently drop features to meet the two-week stretch date.
 
 # SOLVANTA Canonical Project Specification & GPT Handoff
 
@@ -10,7 +12,7 @@
 **Category:** Mobile-first, software-engineered building energy resilience and decision-support platform.  
 **Repo:** Not created/linked at the time this document was authored. **Do not invent a repository URL or pretend code exists.** On first access, inspect the actual repository and reconcile this plan with its contents.
 
-> **Handoff to the new GPT:** You are Solvanta's technical architect, integration reviewer, test strategist, and development collaborator. Coordinate implementation with Google Antigravity through the shared GitHub repository. Base all statements about implementation on code, tests and observed results. You cannot assume either agent works continuously without being invoked or given a suitable persistent automation. Read this document first, inspect GitHub second, write a precise task/PR plan third, then act on the actual repo.
+**Handoff to the new GPT:** You are Solvanta's technical architect, integration reviewer, test strategist, and development collaborator. Coordinate implementation with Google Antigravity through the shared GitHub repository. Base all statements about implementation on code, tests and observed results. You cannot assume either agent works continuously without being invoked or given a suitable persistent automation. Read this document first, inspect GitHub second, write a precise task/PR plan third, then act on the actual repo.
 
 ---
 
@@ -20,7 +22,7 @@ Solvanta tackles a focused problem: **how to plan and allocate limited solar, ba
 
 **One sentence problem statement:**
 
-> Solar-plus-backup capacity estimates alone do not determine which building loads should operate, when flexible appliances should run, or how limited energy should be allocated during shortages; Solvanta models the building's energy system and load constraints to simulate, optimize, explain and validate resilience decisions across the system lifecycle.
+Solar plus backup capacity estimates alone do not determine which building loads should operate, when flexible appliances should run, or how limited energy should be allocated during shortages; Solvanta models the building's energy system and load constraints to simulate, optimize, explain and validate resilience decisions across the system lifecycle.
 
 **Main decision loop:**
 
@@ -99,7 +101,7 @@ All team members own tests for their modules and collaborate on integration. **G
 
 **APPROVED visual identity (28 Oct 2026):** The user-supplied neon-smart-home reference image under `design/reference/Neon_Smart_Home_Reference.png` is binding. Dark first-launch theme uses nearly black `#090B0A`, charcoal `#1B1D1B`, neon lime `#C6F43D` (gradient `#E1FF67` → `#C6F43D` → `#99D40A`), white `#F7F8F5`, muted `#A6ADA4`; floating five-tab dock. User-selectable persistent Light mode is required. Read `UI_DESIGN_SPEC.md` and `AntiGravity_prompt.md`; they supersede any older navy visual palette.
 
-### High level architecture
+### High level Architecture
 
 ```text
                   REACT NATIVE / EXPO MOBILE APP
@@ -133,7 +135,7 @@ All team members own tests for their modules and collaborate on integration. **G
     FYP-II: SupportedInverterProvider/SmartMeterProvider -> same state
 ```
 
-### Clear boundaries
+### Clear Boundaries
 - **React Native** presents controls and results; never implements energy-balancing or optimization math.
 - **FastAPI domain engines** are pure/testable Python operations. Routes are thin adapters.
 - **PostgreSQL** owns application, simulation and approval records; event log provides audit.
@@ -143,7 +145,7 @@ All team members own tests for their modules and collaborate on integration. **G
 
 ---
 
-## 5. Functional product modules (fully scoped)
+## 5. Functional Product Modules (Fully Scoped)
 
 ### M1 Mobile experience & account/building setup
 Authenticated roles, onboarding, sites/buildings, roof image upload, solar components, battery capacities, tariff/outage assumptions, appliance registry, simulator project, saved runs. Form validation, units, loading/error/empty states, local connectivity indicators.
@@ -195,7 +197,7 @@ Maintain 15-system matrix, requirements traceability, CV/PV/simulation assumptio
 
 ---
 
-## 6. Canonical domain models & units
+## 6. Canonical Domain Models & Units
 
 ### Units / conventions
 - Power: **W/kW** (1 kW = 1,000 W). Energy: **kWh**, not kW. Timesteps expressed in **hours** for energy integration.
@@ -237,7 +239,7 @@ Maintain 15-system matrix, requirements traceability, CV/PV/simulation assumptio
 
 Arrays must match `steps` in real requests; the single-element arrays above illustrate types only. Server-side Pydantic validation enforces aligned lengths, valid horizons, capacities, efficiency and SoC bounds. Prefer a canonical `SimulationScenario` schema generated into an OpenAPI contract and typed mobile client.
 
-### Engineering invariants/tests
+### Engineering Invariants/Tests
 1. Energy conservation per interval within specified numerical tolerance: `PV + grid_import + battery_discharge + generator = served_load + battery_charge + grid_export + curtailed_PV + modeled_losses` (depending on implemented model). **Do not hide deficit**; unserved demand is separately reported.
 2. Battery SoC always within configured bounds; charge/discharge power within limits.
 3. No energy generated at night from a purely solar provider; no negative power/energy that breaks explicit sign conventions.
@@ -249,11 +251,11 @@ Arrays must match `steps` in real requests; the single-element arrays above illu
 
 ---
 
-## 7. API and integration contract
+## 7. API and Integration Contract
 
 Use `/api/v1` prefix, OpenAPI as source of truth, request IDs, consistent error schema and authentication. Proposed endpoints:
 
-| Domain | API operations |
+| Domain | API Operations |
 |---|---|
 | Foundation | `GET /health`, `GET /ready`, `/auth/*`, `/users/me` |
 | Buildings | `GET/POST /buildings`, `GET/PATCH /buildings/{id}` |
@@ -267,7 +269,7 @@ Use `/api/v1` prefix, OpenAPI as source of truth, request IDs, consistent error 
 | Operations | `GET /telemetry`, `GET /anomalies`, `GET /incidents`, `POST /verification-runs` |
 | Automation | `POST /internal/events` (service-authenticated), `GET /workflow-events/{id}` |
 
-### n8n interface
+### n8n Interface
 - Workflows reside as version-controlled exports under `automation/n8n/workflows/`.
 - Triggered by schedules or backend-authenticated events. Call FastAPI through service credentials limited to allowed scopes.
 - Send device/mobile notifications via approved integration; local demo may use in-app notification records, not fake third-party delivery.
@@ -275,7 +277,7 @@ Use `/api/v1` prefix, OpenAPI as source of truth, request IDs, consistent error 
 - On timeout/retry, no duplicate plans/simulation jobs; save event IDs and dedupe.
 - n8n **does not** store the authoritative approval state and **does not** execute SQL directly.
 
-### MCP interface
+### MCP Interface
 Official Python MCP SDK, pinned to a known working version; confirm its version-specific API before implementing. Prefer tools such as:
 
 | Tool | Mode | Required behavior |
@@ -291,11 +293,11 @@ Official Python MCP SDK, pinned to a known working version; confirm its version-
 | `get_energy_anomalies(building_id)` | Read | Return source, timestamp, anomalies, evidence |
 | `propose_energy_plan(scenario_id)` | Restricted write | Creates **pending** plan only; never approves or executes |
 
-**MCP security and quality:** per-user/service auth; tenant scoping; no arbitrary path/SQL/shell; schema validation; request/response bounds; resource/timeouts; audit each call; rate limiting; explain confirmation requirements; locally bind to loopback unless explicitly and securely configured for a network. No direct tool for physical breaker/inverter switching. If using remote Streamable HTTP, enforce HTTP auth and TLS at deployment boundary; document threat model and consent.
+**MCP Security and Quality:** per-user/service auth; tenant scoping; no arbitrary path/SQL/shell; schema validation; request/response bounds; resource/timeouts; audit each call; rate limiting; explain confirmation requirements; locally bind to loopback unless explicitly and securely configured for a network. No direct tool for physical breaker/inverter switching. If using remote Streamable HTTP, enforce HTTP auth and TLS at deployment boundary; document threat model and consent.
 
 ---
 
-## 8. Repository layout
+## 8. Repository Layout
 
 ```text
 solvanta/
@@ -397,11 +399,11 @@ Repo structure is a proposed baseline; an established repository takes precedenc
 
 ---
 
-## 10. Two week sprint: 28 Oct – 10 Nov 2026
+## 10. Two week sprint: (28 Oct – 10 Nov 2026)
 
 **Reality check:** finishing all 18 FYP-I phases to engineering-grade depth, collecting genuine stakeholder interviews, training validated ML, building reliable AR, and exposing a robust MCP server in 14 calendar days is **high-risk**. Target a real integrated local vertical slice through MCP; explicitly label anything deferred. A thin functional slice beats 18 fake checked boxes.
 
-### P0 must ship by Nov 10
+### P0 must ship by (10 Nov 2026)
 - One-command local backend/database startup, Expo Android dev app with accessible backend, migration and seed fixtures.
 - Real building + appliance configuration, manual ON/OFF loads, scenario setup.
 - Deterministic battery/PV/grid outage simulation with reproducible energy-balance tests.
@@ -422,7 +424,7 @@ Repo structure is a proposed baseline; an established repository takes precedenc
 ### P2 explicitly defer to FYP-II or later
 - Real Inverex/other inverter integration until model/API/protocol confirmed, real CT/smart meters, production deployment, real physical switching (out of scope), high-confidence field diagnostics, calibrated AR accuracy, advanced model retraining from real installations.
 
-### Daily checkpoint plan
+### Daily Checkpoint Plan
 
 | Day/date | Integration checkpoint; not individual person-days |
 |---|---|
