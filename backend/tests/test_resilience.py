@@ -55,3 +55,9 @@ async def test_resilience_saved_and_scoped(async_client):
  other=(await c.post('/api/v1/auth/login',data={'username':email,'password':'Password123!'})).json()['access_token'];oh={'Authorization':'Bearer '+other}
  assert (await c.get(base+'/resilience',headers=oh)).status_code==403
  assert (await c.post(base+'/resilience',headers=oh,json={})).status_code==403
+
+# Helper to create a test snapshot with zero PV, full-day outage, and critical/non critical appliances
+# Test hand-calculated critical load improvement and deterministic resilience comparison
+# Test impossible critical shortage and empty appliances cases
+# Test protected dispatch physics, battery limits, energy balance, and no grid use during outage
+# Test resilience result saving, retrieval, and access control for owner and other users
