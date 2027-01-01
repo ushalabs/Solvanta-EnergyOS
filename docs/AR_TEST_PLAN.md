@@ -21,7 +21,7 @@ Whole mobile suite: 361 of 361 tests in 26 suites. ViroReact and the native modu
 
 These tests show that the app's logic and its calls into ViroReact are what the Viro 3.0.3 source asks for. They do not show that a scene renders, that planes are found, or that panels stay in place.
 
-## Automated: build-level checks
+## Automated: Build level checks
 
 | Check | Result | What it does not show |
 |---|---|---|
@@ -32,11 +32,11 @@ These tests show that the app's logic and its calls into ViroReact are what the 
 | `npx expo export --platform android` | Pass. Metro bundles ViroReact and the AR scene into the Android JS bundle | That the bundle runs |
 | `npx expo prebuild --platform android`, in a scratch copy with a dummy `google-services.json` | Pass. See the manifest result in [AR_COMPATIBILITY.md](AR_COMPATIBILITY.md) | That the generated project compiles |
 
-## Automated: backend geometry
+## Automated: Backend geometry
 
 `backend/tests/test_roof_geometry_deep.py` and `test_roof.py` cover scale, setbacks, obstacles and panel placement. They were not rerun for this change, because the backend did not change.
 
-## Build and install the development client
+## Build and Install the development client
 
 **Blocker first:** `mobile/google-services.json` is not in this checkout and is gitignored, and `app.json` points to it. Prebuild stops with "Cannot copy google-services.json" without it. Download the file from the Firebase console (Android app `com.solvanta.energyos`) and put it in `mobile/`.
 
