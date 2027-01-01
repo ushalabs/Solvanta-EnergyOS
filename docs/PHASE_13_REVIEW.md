@@ -1,4 +1,4 @@
-# Phase 13 — Durable automation
+# Phase 13  Durable Automation
 
 Three importable n8n 2.45.6 workflows implement Energy Shortage Response, Daily Planner and Anomaly Incident. Authenticated webhooks and manual triggers feed authenticated backend calls; Daily Planner also has a daily schedule. A 70-second Wait node durably polls backend plan state. Only explicitly approved plans are simulated and verified. Rejected/expired paths terminate; modification requests remain waiting. Every request carries correlation/event IDs, revision checks and deterministic idempotency keys with bounded retries.
 
