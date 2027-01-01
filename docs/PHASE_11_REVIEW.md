@@ -1,4 +1,4 @@
-# Phase 11 — Alternatives and approved simulation plans
+# Phase 11  Alternatives and Approved Simulation Plans
 
 Three alternatives use immutable what-if snapshots: current equipment, 50% more nominal/usable battery capacity at unchanged power ratings, and 25% more PV clipped to the existing inverter. Inputs and installed equipment are preserved. Each alternative shows numerical energy outcomes and explicitly identifies design/cost limits.
 
