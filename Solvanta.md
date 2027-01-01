@@ -1,7 +1,7 @@
-> **DESIGN & EXECUTION AMENDMENT — 28 OCT 2026**  
+> **DESIGN & EXECUTION AMENDMENT 28 OCT 2026**  
 > **Required:** Read `UI_DESIGN_SPEC.md` and open `design/reference/Neon_Smart_Home_Reference.png` before any mobile work. Match the user's near-black/charcoal/acid-lime design, floating navigation dock and include functional Settings → Light Mode (Dark default). The new `AntiGravity_prompt.md` is the authoritative Part-1 implementation contract. **After every Phase 0–17: test → commit → PUSH to GitHub → produce evidence → ASK user to approve → STOP until approved.** Production/hardware integrations remain FYP-II. All phases are requested; never silently drop features to meet the two-week stretch date.
 
-# SOLVANTA — Canonical Project Specification & GPT Handoff
+# SOLVANTA Canonical Project Specification & GPT Handoff
 
 **Status:** Master specification for a new GPT development session and the Solvanta GitHub repository.  
 **As of:** 27 October 2026  
@@ -18,7 +18,7 @@
 
 Solvanta tackles a focused problem: **how to plan and allocate limited solar, battery, grid and optional generator energy among a building's individual loads, particularly during outages or shortages.** The product connects a solar design model to a building-load digital twin; predicts likely energy availability; simulates what happens; recommends appliance scheduling and load prioritization; requests human approval; verifies outcomes; and, in FYP-II, compares forecasts with actual readings from supported energy equipment.
 
-**One-sentence problem statement:**
+**One sentence problem statement:**
 
 > Solar-plus-backup capacity estimates alone do not determine which building loads should operate, when flexible appliances should run, or how limited energy should be allocated during shortages; Solvanta models the building's energy system and load constraints to simulate, optimize, explain and validate resilience decisions across the system lifecycle.
 
@@ -34,16 +34,16 @@ Solvanta tackles a focused problem: **how to plan and allocate limited solar, ba
 - Technician / operator: operational anomalies, evidence, verification, eventual supported read-only inverter data.
 - Admin: controlled access, configuration, integration health, audit.
 
-### Non-negotiable truths
+### Non negotiable truths
 1. **FYP-I has no automatic appliance detection.** Users register appliances with name, rated/estimated power, priority, flexibility and constraints, and explicitly choose ON/OFF for a simulation scenario.
 2. **An inverter generally reports aggregate load, not which specific appliance is ON.** Never infer individual appliance state without a verified circuit/meter interface.
 3. **FYP-I is simulation-driven**; it cannot automatically shut off a real AC, pump or circuit.
 4. **FYP-II inverter integration is model-specific**, conditional on documented API/protocol access and permitted read-only telemetry. No guarantee for all Inverex or other brands.
-5. **Physical high-voltage switching, safety protection, autonomous grid transfer and breaker control are out of scope.** Any later physical action requires compatible certified hardware, professional electrical installation, safety review and explicit permission.
+5. **Physical high voltage switching, safety protection, autonomous grid transfer and breaker control are out of scope.** Any later physical action requires compatible certified hardware, professional electrical installation, safety review and explicit permission.
 6. AR is optional visualization, not the project's core novelty. A flat 2D/3D rooftop view must continue to work where AR is unavailable.
 7. ML claims require actual datasets, baselines, evaluations and metrics. Never label a formula or mock output as trained ML.
 8. No fabricated market survey, stakeholder interviews, system reviews, test runs, inverter interfaces or numerical validation.
-9. The **59-day university WBS** from 1 October to 28 November 2026 is a separate academic plan. This document adds an aggressive **14-day engineering sprint**, 28 October–10 November 2026, with narrower demo-quality acceptance gates. These are not equivalent to 59 additive developer-days.
+9. The **59 day university WBS** from 1 October to 28 November 2026 is a separate academic plan. This document adds an aggressive **14-day engineering sprint**, 28 October–10 November 2026, with narrower demo-quality acceptance gates. These are not equivalent to 59 additive developer-days.
 
 ---
 
@@ -78,7 +78,7 @@ All team members own tests for their modules and collaborate on integration. **G
 
 ---
 
-## 4. Technology stack — locked baseline
+## 4. Technology stack locked baseline
 
 | Layer | Selection | Notes |
 |---|---|---|
@@ -99,7 +99,7 @@ All team members own tests for their modules and collaborate on integration. **G
 
 **APPROVED visual identity (28 Oct 2026):** The user-supplied neon-smart-home reference image under `design/reference/Neon_Smart_Home_Reference.png` is binding. Dark first-launch theme uses nearly black `#090B0A`, charcoal `#1B1D1B`, neon lime `#C6F43D` (gradient `#E1FF67` → `#C6F43D` → `#99D40A`), white `#F7F8F5`, muted `#A6ADA4`; floating five-tab dock. User-selectable persistent Light mode is required. Read `UI_DESIGN_SPEC.md` and `AntiGravity_prompt.md`; they supersede any older navy visual palette.
 
-### High-level architecture
+### High level architecture
 
 ```text
                   REACT NATIVE / EXPO MOBILE APP
@@ -145,52 +145,52 @@ All team members own tests for their modules and collaborate on integration. **G
 
 ## 5. Functional product modules (fully scoped)
 
-### M1 — Mobile experience & account/building setup
+### M1 Mobile experience & account/building setup
 Authenticated roles, onboarding, sites/buildings, roof image upload, solar components, battery capacities, tariff/outage assumptions, appliance registry, simulator project, saved runs. Form validation, units, loading/error/empty states, local connectivity indicators.
 
-### M2 — Rooftop computer vision + geometry
+### M2 Rooftop computer vision + geometry
 Upload roof image; CV-assisted roof/obstacle hints when reliable; **manual polygon editor is mandatory**; image-to-real-world scale only when calibrated using user-provided dimension/reference; roof polygon, obstacles, setbacks, azimuth, tilt; feasible panel footprints and placement proposal. No pretending raw image pixels imply physical square meters without scale.
 
-### M3 — PV engineering and weather data
+### M3 PV engineering and weather data
 Panel catalog entries (W, dimensions, optional electrical parameters), PV count/kWp, orientation/tilt/derating, inverter nominal power, basic DC/AC ratio and simple string validity checks when specifications exist; solar time-series estimate from supplied irradiance/profile or documented provider. All design numbers are *preliminary estimates*, not certified electrical drawings.
 
-### M4 — Building load digital twin
+### M4 Building load digital twin
 Appliances/circuits: `name`, `rated_power_w`, `priority`, `is_critical`, `is_flexible`, `required_runtime_min`, `max_interruption_min`, `earliest_start`, `latest_finish`, optional duration/min-run constraints. User sets **scenario ON/OFF states**; not automatically detected. Distinguish rated vs estimated actual power.
 
-### M5 — Deterministic energy simulator
+### M5 Deterministic energy simulator
 15-minute default timestep, configurable time horizon; PV production, aggregate requested loads, battery usable capacity, SoC, charge/discharge efficiency, power limits, grid availability and optional generator; consumption served/unserved, energy balance, curtailed PV, generator/grid usage; returns complete time-indexed states and error trace. Explicitly model battery boundary and unmet demand. Engine must be reproducible with fixed inputs.
 
-### M6 — Forecasting and shortfall projection
+### M6 Forecasting and shortfall projection
 Generate future PV and building-demand profiles using weather inputs/user profiles and, if adequate data exists, train/evaluate simple ML against transparent persistence/seasonal/rule baselines. Metrics MAE/RMSE and sample sizes. Project SoC/risk from the forecasts. Clearly label synthetic data and rule-generated profiles; a scenario forecast is not a validated ML prediction.
 
-### M7 — Constraint-aware appliance scheduler
+### M7 Constraint-aware appliance scheduler
 Choose start windows for flexible loads respecting min runtime, user-required completion deadline, power constraints, allowed hours and preferences. Support a deterministic baseline, OR-Tools optimizer and infeasibility/explanation output. Non-flexible critical loads cannot be silently sacrificed as if optional.
 
-### M8 — Outage resilience optimizer
+### M8 Outage resilience optimizer
 Given PV/grid/SoC/outage/load constraints, propose load ON/OFF/shift recommendations and source dispatch policy. Objectives: maximize critical-load availability and priority-weighted served energy; minimize unserved energy, avoidable generator/grid cost and battery reserve violations (weights explicit and reviewable). Provide evidence and a comparison against a no-optimization baseline. Recommendations are **advisory**.
 
-### M9 — Configuration comparison and recommendations
+### M9 Configuration comparison and recommendations
 What-if compare batteries, PV count, initial SoC, critical-load profile, outage window and scheduling policy. Show consistent quantitative metrics with assumptions: served critical load (% time or energy), unserved kWh, battery end SoC, grid/generator kWh, backup coverage. Explain tradeoffs; no unverified savings/payback promises.
 
-### M10 — Interactive energy digital twin
+### M10 Interactive energy digital twin
 Rooftop depiction, solar/grid/battery/generator energy flow, per-load state, playback timeline, run comparison and reason for each scheduled/shed load. FYP-I digital twin is a **simulation-backed representation**, not a live hardware-synchronized twin.
 
-### M11 — AR rooftop visualization
+### M11 AR rooftop visualization
 Mobile-camera visualization of proposed panel footprints, align/calibrate and manually adjust. Spike early: Expo custom dev client + ViroReact/ARCore device compatibility. **Fallback must be usable**: non-AR annotated rooftop/3D preview. Do not imply centimeter-accurate engineering placement without measured calibration.
 
-### M12 — Automation + approvals (n8n + backend)
+### M12 Automation + approvals (n8n + backend)
 Three workflows: (1) daily energy plan; (2) predicted energy-shortage response; (3) simulated anomaly response. n8n triggers and coordinates FastAPI calls; FastAPI persists immutable plan versions and approval records. `DRAFT → PENDING_APPROVAL → APPROVED|REJECTED|MODIFICATION_REQUESTED → SIMULATED → VERIFIED|FAILED`; idempotent commands, timeouts, notifications and auditable runs. Approval in FYP-I only triggers a *simulation*, never an electrical command.
 
-### M13 — Simulated operations / adapters
+### M13 Simulated operations / adapters
 `EnergyDataProvider` interface with `SimulationProvider` now and `SupportedInverterProvider`/`SmartMeterProvider` in Part 2. Normalized telemetry (`timestamp`, `pv_power_kw`, `load_power_kw`, `battery_soc_pct`, `battery_power_kw`, `grid_power_kw`, `grid_available`, `generator_power_kw`, `inverter_status`, `faults`, `source`, `quality`). Null supported for unexposed readings. Do not reverse-engineer unsupported devices by guessing registers.
 
-### M14 — Anomaly detection, evidence and verification
+### M14 Anomaly detection, evidence and verification
 Expected-versus-observed **simulated** differences, threshold/rule baselines; optional ML only with meaningful training/evaluation. Example cases: lower-than-modeled PV, unexpectedly high load, unusually fast simulated SoC fall. Store time range, measurements, confidence/limitations, potential reasons, incident state and follow-up. After approved simulation, compare expected outcome to the execution trace and store verification. Don't call synthetic anomalies real hardware faults.
 
-### M15 — AI/MCP interface
+### M15 AI/MCP interface
 Expose typed, auth-checked domain operations via MCP. Tools should retrieve *real stored scenario data* or trigger *real validated simulation code*; return structured numerical results and units. Do not let an LLM write SQL, execute arbitrary shell/code, make unsafe device calls, fabricate solar measurements or approve its own recommendations.
 
-### M16 — Stakeholder study, evaluation and documentation
+### M16 Stakeholder study, evaluation and documentation
 Maintain 15-system matrix, requirements traceability, CV/PV/simulation assumptions, tests, performance results, usability feedback and presentation evidence. Research is a formal deliverable, not padding.
 
 ---
@@ -352,9 +352,9 @@ Repo structure is a proposed baseline; an established repository takes precedenc
 
 ---
 
-## 9. Complete two-part roadmap (phases 0–30)
+## 9. Complete two part roadmap (phases 0–30)
 
-### FYP-I — prototype through MCP (not production)
+### FYP-I Prototype through MCP (not production)
 
 | # | Phase | Core deliverable |
 |---:|---|---|
@@ -377,7 +377,7 @@ Repo structure is a proposed baseline; an established repository takes precedenc
 | 16 | MCP server & AI client smoke test | Typed MCP tools wrapping same real services; security + Inspector tests |
 | 17 | FYP-I release candidate | Local all-in-one demo, instructions, evidence and defense material |
 
-### FYP-II — real hardware to production
+### FYP-II Real hardware to production
 
 | # | Phase | Core deliverable |
 |---:|---|---|
@@ -397,7 +397,7 @@ Repo structure is a proposed baseline; an established repository takes precedenc
 
 ---
 
-## 10. Two-week sprint: 28 Oct – 10 Nov 2026
+## 10. Two week sprint: 28 Oct – 10 Nov 2026
 
 **Reality check:** finishing all 18 FYP-I phases to engineering-grade depth, collecting genuine stakeholder interviews, training validated ML, building reliable AR, and exposing a robust MCP server in 14 calendar days is **high-risk**. Target a real integrated local vertical slice through MCP; explicitly label anything deferred. A thin functional slice beats 18 fake checked boxes.
 
@@ -448,7 +448,7 @@ All mandatory MCP tools call real code with typed inputs, authenticate appropria
 
 ---
 
-## 11. End-to-end canonical demo
+## 11. End to end canonical demo
 
 1. Create a building with a simulated **10 kWp PV system**, **10 kWh nominal battery** with explicit usable capacity, and a home load list.
 2. Select realistic appliances: fridge critical, lights medium, computer important/non-interruptible for a window, AC low priority, pump flexible.
@@ -504,7 +504,7 @@ cd mobile && npx tsc --noEmit
 
 ## 13. GPT ↔ Antigravity GitHub collaboration protocol
 
-This is a **human-invoked collaboration workflow**, not continuous autonomous background work. When either assistant is active and has GitHub access:
+This is a **human invoked collaboration workflow**, not continuous autonomous background work. When either assistant is active and has GitHub access:
 
 1. Read `Solvanta.md`, `AntiGravity_prompt.md`, `docs/STATUS.md`, `docs/AGENT_HANDOFF.md`, open issues/PRs, CI, and current file tree.
 2. Confirm current working branch and latest commit; record verifiable progress in the repository.
