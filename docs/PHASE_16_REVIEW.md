@@ -1,4 +1,4 @@
-# Phase 16 — Authenticated MCP Tools
+# Phase 16  Authenticated MCP Tools
 
 Nine typed tools now expose real saved building/scenario data, baseline simulation, persistence forecasting, constrained scheduling, resilience comparison, three configuration presets, anomaly evidence and pending-only plan proposals. The official Python SDK 1.28.0 serves stdio; the mobile Operations page uses a bearer-authenticated HTTP gateway to the same service. No LLM execution or physical control is claimed.
 
