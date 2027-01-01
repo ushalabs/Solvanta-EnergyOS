@@ -1,4 +1,4 @@
-# Comparative study — 15 systems
+# Comparative study  (15 Systems)
 
 Reviewed 29 October 2026 from the primary sources linked below. This is a scoped document review, not hands-on benchmarking, a complete feature inventory or proof of novelty. A feature absent from a cited page is **unverified**, not evidence that the product cannot do it. Product editions, regions and integrations vary.
 
