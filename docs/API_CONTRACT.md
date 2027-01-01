@@ -1,4 +1,4 @@
-# Implemented contract status — 29 October 2026
+# Implemented contract status (29 October 2026)
 
 The running API's `/api/openapi.json` is authoritative for implemented request/response schemas. Earlier specification sections below contain design targets and must not be read as proof every proposed endpoint exists. There is no implemented WebSocket API or hardware control API.
 
@@ -12,7 +12,7 @@ Energy values are deterministic/simulated. HTTP validation errors may use FastAP
 
 ## Original design contract (historical targets)
 
-# Solvanta — REST API Contract (v1)
+# Solvanta REST API Contract (v1)
 
 **Base URL:** `/api/v1`  
 **Protocol:** HTTP/1.1 & WebSocket  
@@ -43,13 +43,13 @@ All error responses adhere to RFC 7807 problem details:
 ```
 
 ### 1.2 Data Provenance Tagging
-Every time-series metric and numerical output carries an explicit provenance indicator:
+Every time series metric and numerical output carries an explicit provenance indicator:
 - `synthetic`: Generated test fixture / benchmark.
 - `user_entered`: Direct human input (e.g., nameplate power rating).
 - `calculated`: Deterministic mathematical engine output.
 - `forecast`: Statistical or predictive model projection.
 - `simulated`: Simulated telemetry or scenario timeline.
-- `live`: Real-time hardware telemetry (FYP-II only; strictly unavailable in FYP-I).
+- `live`: Real time hardware telemetry (FYP-II only; strictly unavailable in FYP-I).
 
 ---
 
