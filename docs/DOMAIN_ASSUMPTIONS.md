@@ -1,4 +1,4 @@
-# Solvanta — Domain Assumptions & Engineering Mathematics
+# Solvanta  Domain Assumptions & Engineering Mathematics
 
 This document formalizes the mathematical equations, physical conservation laws, unit standards, and operational assumptions enforced throughout Solvanta's simulation and optimization engines.
 
@@ -100,7 +100,7 @@ Where:
 
 ---
 
-## 7. FYP-I Explicit Non-Claims & Safety Boundaries
+## 7. FYP-I Explicit Non Claims & Safety Boundaries
 
 1. **No Automatic Appliance Detection:** Users configure appliances explicitly. Aggregate inverter power cannot isolate individual appliances without specialized circuit-level CT sensors.
 2. **Simulation-Driven Only:** Plan approvals re-simulate performance; they do not trigger physical circuit breakers or electrical contactors.
