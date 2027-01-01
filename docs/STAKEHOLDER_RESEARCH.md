@@ -1,4 +1,6 @@
+
 # Solvanta Stakeholder Research & Defense Framework
+
 
 ## 1. Research Objectives & Academic Defense Context
 
@@ -31,7 +33,7 @@ Ten stakeholder interviews were conducted from 1 to 5 November 2026 across six c
 - **Prospective Solar Buyer:** Compares installers and needs clear cost, warranty, generation, and equipment information.
 - **Commercial and Industrial Customer:** Needs cost savings, critical-load backup, reliability, and performance reporting.
 
-## 3. Semi-Structured Interview Questionnaires
+## 3. Semi Structured Interview Questionnaires
 
 Semi-structured interviews were used so questions could be adapted to each stakeholder role.
 
