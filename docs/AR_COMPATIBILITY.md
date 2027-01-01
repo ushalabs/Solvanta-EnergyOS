@@ -1,4 +1,4 @@
-# ViroReact integration — 3 November 2026, branch `feat/ar-viro`
+# ViroReact integration  (3 November 2026), branch `feat/ar-viro`
 
 ViroReact 3.0.3 is installed and the AR screen is written. See ADR-010 in `DECISIONS.md`. **AR has not been built into an app or run on a phone, so it is not known to work.** The sections below this one are history and no longer describe this checkout.
 
@@ -49,7 +49,7 @@ Android has no permission text in the manifest. The reason is shown in the runti
 
 ---
 
-# SDK 57 pin — 3 November 2026 (ViroReact has since been installed, see above)
+# SDK 57 pin  (3 November 2026) (ViroReact has since been installed, see above)
 
 The app is on Expo SDK 57 again (Expo 57.0.31, React 19.2.3, React Native 0.86.3). See ADR-009 in `DECISIONS.md`. The sections below are history and no longer describe this checkout.
 
@@ -80,7 +80,7 @@ Next steps: install ViroReact 3.0.3 in a development client, build it, and run i
 
 ---
 
-# Phase 12 compatibility update — 29 October 2026 (superseded by the SDK 57 pin above)
+# Phase 12 compatibility update  (29 October 2026) (superseded by the SDK 57 pin above)
 
 The repository was upgraded to Expo SDK 58 at eec22db. The original Phase 1 decision below is historical and no longer establishes native AR compatibility for this checkout.
 
