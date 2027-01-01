@@ -28,8 +28,8 @@ type Request = { name: string; phase: 'running' | 'done' | 'error'; message?: st
 
 /**
  * Guided shortcuts to the engine tools, laid out like a chat: a greeting, suggestion rows, an echo of the shortcut that was
- * tapped, and the real request state. There is no free-text input because no language model is connected.
- * `onFooter` receives a compact row of the primary shortcuts once there is a result, for the screen to pin above the dock,
+ * tapped, and the real request state. There is no free text input because no language model is connected.
+ * onFooter` receives a compact row of the primary shortcuts once there is a result, for the screen to pin above the dock,
  * and `onScrollTo` asks the screen to scroll so a new result starts at the top.
  */
 export function OperationsTools({ buildingId, onFooter, onScrollTo }: { buildingId: string; onFooter?: (node: React.ReactNode | null) => void; onScrollTo?: (y: number) => void }) {
