@@ -1,4 +1,4 @@
-# Phase 7 — Deterministic energy simulator
+# Phase 7  Deterministic energy simulator
 
 96 quarter-hour AC-bus intervals track PV, selected appliance demand, grid limits/outages, battery charge/discharge, generator, export, curtailment and unmet demand. Each saved run contains immutable equipment, appliance, PV and outage snapshots and the full numerical trace. Building access is checked on execution, listing and retrieval.
 
