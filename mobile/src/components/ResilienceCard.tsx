@@ -21,3 +21,11 @@ export function ResilienceCard({buildingId,outages,useGenerator,onTraces}:{build
  <Label tone="secondary" caption strong>Saved comparisons</Label>{history.map(r=><ListAction key={r.id} title={`${new Date(r.created_at).toLocaleString()} · ${r.id.slice(0,8)}`} onPress={()=>{setResult(r);setStep(0);}}/>)}
  </Card>;
 }
+
+// Saved comparison: normal battery use and critical reserve.
+// Card to compare two battery rules for one building.
+// Current result, history, loading, selected step and message.
+// When the building changes, load its saved comparisons.
+// Run a new comparison and add it to the history.
+// point is the selected 15 minute step.
+// Send both battery traces to the parent screen.
