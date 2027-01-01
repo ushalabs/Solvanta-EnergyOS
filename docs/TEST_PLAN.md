@@ -1,4 +1,4 @@
-# Solvanta — Master Quality Assurance & Test Plan
+# Solvanta  Master Quality Assurance & Test Plan
 
 This document details the test strategy, verification invariants, regression fixtures, and automated test suites across all 18 phases of Solvanta FYP-I.
 
