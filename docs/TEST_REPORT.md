@@ -31,7 +31,7 @@ The 4 popup captures, which exist only in the working build, also show 0 of 124 
 
 **Native AR is not implemented and was not tested.** Everything AR-related here covers the fallback gate and the 2D geometry. See [AR_TEST_PLAN.md](AR_TEST_PLAN.md).
 
-## Sign-in logic: reverted, known defects for the auth owner
+## Sign in logic: reverted, known defects for the auth owner
 
 The sign-in module belongs to a teammate, so the sign-in logic changes were reverted by the project owner.
 
@@ -41,7 +41,7 @@ The sign-in module belongs to a teammate, so the sign-in logic changes were reve
 - The six guest sign-in flows were removed from the flow run because they describe these defects.
 - The visual restyle of the login, register, forgot-password, Welcome and Settings screens is still in place.
 
-**Guest sign-in is not fixed.** Two defects remain:
+**Guest sign in is not fixed.** Two defects remain:
 
 1. **Dead end, reproduced today on both builds.** A guest who taps **Sign In or Link Account** in Settings is redirected to Home and never reaches the login form.
 2. **Sign-in race, latent while defect 1 exists.** If the Firebase observer is active, it can restore guest mode over a successful sign-in by email, registration or Google. Three tests with mocked Firebase events reproduced this on the same `AuthContext.tsx` code before the fix that was later reverted. It needs fixing together with defect 1, because fixing the redirect alone exposes it.
@@ -119,7 +119,7 @@ The sign-in module belongs to a teammate, so the sign-in logic changes were reve
 | Docs | `docs/STATUS.md` still says 34 mobile tests. `TEST_PLAN.md` names test files such as `test_tokens.py` that do not exist. | `docs/` |
 | Docs | `.editorconfig` says LF while the working tree is CRLF. | Repo root |
 
-## End-to-end flows
+## End to end flows
 
 Run in headless Chromium at 390px wide, with a 1500px tall viewport so the canvas was not under the dock (some popup flows use other sizes), against the real API and Postgres, using a throwaway registered account.
 
