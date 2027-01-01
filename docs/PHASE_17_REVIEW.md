@@ -1,8 +1,8 @@
-# Phase 17 — Source Release Handoff
+# Phase 17  Source Release Handoff
 
 The source/API/Expo candidate is reproducible in a fresh checkout and dependency environments. Native AR/VR, remaining GUI overhaul and APK/dev-client packaging are explicitly deferred by the user. Full native release acceptance is not marked complete.
 
-## Verification actually performed
+## Verification Actually Performed
 
 - Direct shallow GitHub clone failed with a connection reset. A fresh local clone using `--no-hardlinks` matched GitHub main `314f8c83c6030060c814d7f7157e33d3688e67bc` exactly, then fetched committed Phase 17 fix `a7c752e`.
 - New Python 3.13 environment installed requirements under committed constraints; `pip check` passed. New npm environment installed 916 packages with `npm ci --legacy-peer-deps`.
@@ -16,6 +16,6 @@ The source/API/Expo candidate is reproducible in a fresh checkout and dependency
 
 Evidence: `evidence/phase17/`. Setup/demo/MCP/n8n instructions: `RELEASE_HANDOFF.md`. Phase commits and authorization: `DELIVERY_LEDGER.md`. README, architecture, API status, test plan and stakeholder status were corrected. The 15-system comparison cites primary sources, including Home Assistant's actual MCP support; missing documentation does not establish missing functionality.
 
-## Remaining findings
+## Remaining Findings
 
 Expo CLI/Zod advisory GHSA-mrhx-c7xc-m3w5 remains open (production npm audit: 5 low/3 high entries sharing one underlying high advisory). No incompatible override or SDK downgrade was forced. MCP emits a Pydantic startup warning although protocol checks pass. Latest GitHub Actions outcomes were not confirmed. Stakeholder interviews, observed forecast/hardware validation, native packaging and production certification remain unperformed. Deferred acceptance work is explicit in the handoff.
