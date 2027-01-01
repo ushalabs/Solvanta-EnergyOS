@@ -1,10 +1,10 @@
-# SOLVANTA — MOBILE UI/UX DESIGN SYSTEM & SCREEN ACCEPTANCE SPECIFICATION
+# SOLVANTA  MOBILE UI/UX DESIGN SYSTEM & SCREEN ACCEPTANCE SPECIFICATION
 
 **Version:** 2.0 · **Date:** 28 October 2026 · **Platform:** React Native / Expo / TypeScript · **Default appearance:** Dark neon-lime · **Alternative:** Light mode · **Audience:** Antigravity, GPT reviewer, project team.
 
-> **Visual reference update, 17 November 2026.** `docs/design-reference/` (`DESIGN_TOKENS.md` and the six screen images) is now the visual reference for the mobile app. It replaces the `design/` images that sections 0, 1.1 and 2 of this file name as the visual source of truth, and its dark colour, radius and padding values replace the dark column of the table in section 1.1. The reference folder has no light theme, so the light values are unchanged. The honesty, data-labelling, accessibility and behaviour rules in this file still apply. The values in use are in `mobile/src/theme/tokens.ts`.
+**Visual reference update, (17 November 2026).** docs/design-reference/ (DESIGN_TOKENS.md and the six screen images) is now the visual reference for the mobile app. It replaces the design/ images that sections 0, 1.1 and 2 of this file name as the visual source of truth, and its dark colour, radius and padding values replace the dark column of the table in section 1.1. The reference folder has no light theme, so the light values are unchanged. The honesty, data-labelling, accessibility and behaviour rules in this file still apply. The values in use are in mobile/src/theme/tokens.ts.
 
-> This file is implementation guidance, not a substitute for functioning engineering services. Screens must accurately show whether data are `SIMULATED`, `FORECAST`, or `LIVE`; FYP-I must not label synthetic readings as real household telemetry.
+This file is implementation guidance, not a substitute for functioning engineering services. Screens must accurately show whether data are SIMULATED, FORECAST, or LIVE; FYP-I must not label synthetic readings as real household telemetry.
 
 ## 0. The visual references are binding
 
@@ -57,7 +57,7 @@ These are implementation starting tokens sampled/visually approximated to match 
 - Battery, PV and load metrics use **units**, e.g. `kW`, `kWh`, `%`, `h`; distinguish power from energy.
 - Any animated energy flows are subtle, controllable and respect reduced-motion preference.
 
-### 1.3 Floating bottom tab bar — mandatory
+### 1.3 Floating bottom tab bar  Mandatory
 
 Use a custom Expo Router tab presentation with **floating dock** resembling the reference photo:
 - 5 primary destinations in this order: **Home, Appliances, Simulation, Rooftop, AI**.
@@ -75,9 +75,9 @@ Use a custom Expo Router tab presentation with **floating dock** resembling the 
 - In light mode preserve all spacing, hierarchy, icons and layout; don't reverse colors naively. Contrast must pass practical readability checks.
 - User preference for appearance is separate from energy simulation `mode` (Simulated vs Live).
 
-## 2. Seven required mobile screens — detailed design and functional behavior
+## 2. Seven required mobile screens  (Detailed Design and Functional Behavior)
 
-### S01 — Energy Overview (Home)
+### S01  Energy Overview (Home)
 
 **Visual reference:** left phone's bright lime `Energy mode` banner + compact usage stats and seven-bar chart. The image's overall light-dark balance and card density are the target.
 
@@ -110,7 +110,7 @@ Use a custom Expo Router tab presentation with **floating dock** resembling the 
 - CTA opens saved scenario; alarm opens incident detail; battery card opens trajectory.
 - The lime hero is a **policy preview/active simulation mode**, not an electrically actuated home switch.
 
-### S02 — Appliance Digital Twin
+### S02  Appliance Digital Twin
 
 **Visual reference:** center phone's stacked dark routine tiles; active card lime, inactive tiles neutral. Use original photo's compact two-column/stacked tile language for appliance badges and condition cards.
 
@@ -143,7 +143,7 @@ Use a custom Expo Router tab presentation with **floating dock** resembling the 
 - Saved appliance profile persists; scenario selection is a separate data record.
 - Invalid/infeasible constraints prompt user-friendly validation, not silent correction.
 
-### S03 — Outage Simulation Laboratory
+### S03  Outage Simulation Laboratory
 
 **Visual reference:** right phone's large neon semicircular ring and stat clusters. Reinterpret radial component as projected battery SoC or critical-load coverage; **never as AC thermostat**.
 
@@ -173,7 +173,7 @@ Use a custom Expo Router tab presentation with **floating dock** resembling the 
 - Time slider / start-pause-step replay of a true time-indexed result; clear units/labels/legend; warnings when physically infeasible.
 - Primary CTA runs actual FastAPI simulation; show progress/timeout/errors honestly.
 
-### S04 — Appliance Scheduling & Resilience Plan
+### S04  Appliance Scheduling & Resilience Plan
 
 **Visual reference:** center screen's routine grid, bright neon selected tile and dark compact cards, with an interactive timeline.
 
@@ -202,7 +202,7 @@ Use a custom Expo Router tab presentation with **floating dock** resembling the 
 - Approval creates persistent auditable state; FYP-I `apply` means **run revised simulation**, not switch equipment.
 - No bogus claims of achieved savings. Use "estimated" for future outcomes.
 
-### S05 — Rooftop Intelligence & AR
+### S05  Rooftop Intelligence & AR
 
 **Visual reference:** signature lime highlighted card and black chrome. Main content uses an actual site image or realistic user-supplied roof photograph with native shape/panel overlay.
 
@@ -229,7 +229,7 @@ Use a custom Expo Router tab presentation with **floating dock** resembling the 
 - Native AR is capability-gated: custom development client, ARCore/ARKit supported hardware, permissions and visible fallback. AR is visualization, not certified placement.
 - PV capacity feeds energy simulator only after a validated configuration is saved.
 
-### S06 — Solvanta AI & Operations
+### S06  Solvanta AI & Operations
 
 **Visual reference:** right phone's dense dark information cards and glowing neon action; style the assistant as a clean energy operations console, *not* a generic chatbot clone.
 
@@ -258,7 +258,7 @@ Use a custom Expo Router tab presentation with **floating dock** resembling the 
 - GPT/LLM **never** owns energy math, silently approves plans or operates home circuits.
 - Incident detail/history shows simulated source until real FYP-II data exists.
 
-### S07 — Settings / Appearance / Account
+### S07  Settings / Appearance / Account
 
 ```text
 ┌─────────────────────────────────────┐
