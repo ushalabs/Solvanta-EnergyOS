@@ -18,12 +18,12 @@ This document records chronological handoffs between engineering agents, autonom
 
 ---
 
-### Phase 02 Initial Review Corrections (29 October 2026)
+### Phase 02  Initial Review Corrections (29 October 2026)
 - **Status:** Merged to main via PR #3 (SHA: af01159).
 
 ---
 
-### Phase 02 Final Reviewer & Safety Corrections (29 October 2026)
+### Phase 02  Final Reviewer & Safety Corrections (29 October 2026)
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** fix/phase-02-final-corrections
@@ -69,7 +69,7 @@ This document records chronological handoffs between engineering agents, autonom
 
 ---
 
-### Phase 03 Independent Review Corrections (29 October 2026)
+### Phase 03  Independent Review Corrections (29 October 2026)
 - **Owner:** Google Antigravity
 - **Repo Remote:** https://github.com/ushalabs/Solvanta-EnergyOS
 - **Active Branch:** `phase/03-building-models`
@@ -95,7 +95,7 @@ This document records chronological handoffs between engineering agents, autonom
      - Live Android Evidence: Captured 6 live screenshots from `emulator-5554` (`Downshift_Phase1`) into `docs/ui-evidence/phase3/`.
 
 
-### Phase 3 LAN fix  Codex, (29 October 2026)
+### Phase 3  LAN fix  Codex, (29 October 2026)
 - Root cause: actual process command was `uvicorn app.main:app --reload`, listening on 127.0.0.1:8000. The screenshot IP was correctly assigned to Wi-Fi; the backend was inaccessible there.
 - Restarted via the repo launcher on 0.0.0.0; readiness and demo authentication succeeded using the Wi-Fi address.
 - Removed the local pinned API IP. Client now follows Expo hostUri on each request, with explicit URL override retained for hosted APIs. Added changing-network and React Native cancellation regressions; emulator preview reverses API and Metro ports.
@@ -126,7 +126,7 @@ OR-Tools minute-resolution scheduling, independent validator, saved schedules an
 ### Phase 10  Codex
 Critical-reserve dispatch with identical-baseline comparison, immutable saved inputs/results, interval explanations and mobile comparison/history. 59 backend tests, 29 mobile tests, TypeScript and web export pass. See PHASE_10_REVIEW.md.
 
-### Phase 11 — Codex
+### Phase 11  Codex
 Three immutable configuration alternatives, expiring revision-controlled plan approval, idempotency, concurrent action serialization, audit, linked simulation and verified/failed results. 64 backend tests / 29 mobile tests, TypeScript and web export pass. See PHASE_11_REVIEW.md.
 
 ### Phase 12  Codex
