@@ -146,9 +146,9 @@ The user explicitly authorized sequential implementation through Phase 17, separ
 
 Audit delivered on `phase/15-integration-audit`; 74 backend and 34 mobile tests passed, TypeScript, dependency alignment and web export checked. See `PHASE_15_REVIEW.md` and `evidence/phase15/`. Exact delivery commits will be consolidated in the Phase 17 ledger.
 
-## Phase 16: Delivered on 
+## Phase 16: Delivered 
 
-`phase/16-mcp-operations` under continued user authorization; 77 backend/34 mobile tests and actual nine tool MCP stdio smoke passed. See `PHASE_16_REVIEW.md`. Phase 15 delivery `ea0344a`, main merge `1710053`. Manual acceptance and deferred native work are not implied.
+On `phase/16-mcp-operations` under continued user authorization; 77 backend/34 mobile tests and actual nine tool MCP stdio smoke passed. See `PHASE_16_REVIEW.md`. Phase 15 delivery `ea0344a`, main merge `1710053`. Manual acceptance and deferred native work are not implied.
 
 ### Phase 17   Source/API/Expo candidate handoff
 
